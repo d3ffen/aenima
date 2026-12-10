@@ -1,5 +1,13 @@
 <div align="center">
 
+> **This is the AniArab fork** — Arabic-first rebuild of FuwaStream: Arabic UI (`values-ar`), Anime3rb as the primary
+> source, package `com.aniarab.app`, deep links `aniarab://`. Read [docs/ar-fork.md](docs/ar-fork.md) for every change,
+> the build commands and what is still upstream's Indonesian code.
+
+</div>
+
+<div align="center">
+
 <img src="docs/brand/banner.webp" alt="FuwaStream: teman nonton anime dan baca manga di Android" width="100%">
 
 <br>

@@ -40,9 +40,9 @@ import com.fuwanime.util.legalLocale
  */
 object LegalText {
 
-    const val DEVELOPER_NAME = "FuwaStream Community (YuzakiNetwork)"
-    const val DEVELOPER_EMAIL = "fuwanimereal@gmail.com"
-    const val DEVELOPER_WEB = "https://github.com/fuwanime/fuwastream"
+    const val DEVELOPER_NAME = "FuwaArab (GPL-3.0 fork of FuwaStream)"
+    const val DEVELOPER_EMAIL = "yg@aniarab.local"
+    const val DEVELOPER_WEB = "https://github.com/d3ffen/aniarab"
     const val COLLABORATOR_NAME = "Andra"
     const val COLLABORATOR_EMAIL = "andrahijati@gmail.com"
 

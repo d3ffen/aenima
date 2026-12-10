@@ -28,9 +28,9 @@ const val MAX_ALIASES_PER_REQUEST = 10
 const val MIN_REQUEST_GAP_MS = 2_500L
 private const val LOGIN_WINDOW_MS = 3 * 60_000L
 
-/** The token from `fuwastream://anilist#access_token=...`; null for a missing token, an error fragment or another URI. */
+/** The token from `aniarab://anilist#access_token=...`; null for a missing token, an error fragment or another URI. */
 fun parseAniListRedirect(uri: String): String? {
-    if (!uri.startsWith("fuwastream://anilist")) return null
+    if (!uri.startsWith("aniarab://anilist")) return null
     val fragment = uri.substringAfter('#', "")
     if (fragment.isEmpty()) return null
     val params = fragment.split('&').associate { it.substringBefore('=') to it.substringAfter('=', "") }

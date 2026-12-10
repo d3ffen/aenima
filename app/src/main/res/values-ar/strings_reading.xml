@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_anime">أنمي</string>
+    <string name="mode_manga">مانغا</string>
+    <string name="mode_switch_desc">نمط المحتوى</string>
+    <string name="browse_search_reading">ابحث عن مانغا أو مانهوا أو مانها أو رواية خفيفة</string>
+    <string name="reading_schedule_title">جدول القراءة</string>
+    <string name="reading_schedule_subtitle">الفصول المكتشفة في مجموعتك وأحدث التحديثات من المصادر</string>
+    <string name="reading_schedule_tab_latest">الأحدث</string>
+    <string name="reading_schedule_detected">تم اكتشاف %1$s</string>
+    <string name="reading_schedule_more">+%1$d فصل</string>
+    <string name="reading_schedule_note_tz">يتبع اليوم توقيت WIB ووقت اكتشاف التطبيق للفصل، لا وقت النشر الرسمي.</string>
+    <string name="reading_schedule_empty_day">لم يكتشف أي فصل اليوم.</string>
+    <string name="reading_schedule_empty_library">أضف المانغا المستمرة إلى المجموعة؛ وستظهر تحديثات الفصول هنا.</string>
+    <string name="reading_schedule_empty">لا توجد تحديثات فصول بعد.</string>
+    <string name="reading_library_title">مجموعة القراءة</string>
+    <string name="reading_library_subtitle">واصل القراءة وعناوينك المفضلة</string>
+    <string name="reading_tab_light_novel">رواية خفيفة</string>
+    <string name="novel_back">رجوع</string>
+    <string name="novel_load_failed">تعذر التحميل</string>
+    <string name="novel_chapter_load_failed">تعذر تحميل الفصل</string>
+    <string name="novel_search_hint">ابحث عن رواية خفيفة</string>
+    <string name="novel_empty">لا توجد روايات خفيفة.</string>
+    <string name="novel_detail_title">تفاصيل الرواية</string>
+    <string name="novel_continue_reading">واصل القراءة من الفصل %1$d</string>
+    <string name="novel_chapter_count">%1$d فصل</string>
+    <string name="novel_no_chapters">لا توجد فصول بعد.</string>
+    <string name="novel_chapter_number">الفصل %1$d</string>
+    <string name="novel_chapter_empty">الفصل فارغ.</string>
+    <string name="novel_prev_chapter">→ الفصل %1$d</string>
+    <string name="novel_next_chapter">الفصل %1$d ←</string>
+    <string name="novel_font_smaller">تصغير</string>
+    <string name="novel_font_larger">تكبير</string>
+    <string name="reading_schedule_estimated">تقديري</string>
+    <string name="reading_schedule_estimated_every">نحو كل %1$d يوم</string>
+    <string name="reading_schedule_estimated_daily">نحو كل يوم</string>
+    <string name="reading_schedule_estimated_note">تقدير مبني على تواريخ الفصول السابقة؛ وقد يكون غير دقيق.</string>
+    <string name="reading_schedule_unknown">البيانات غير كافية أو العمل متوقف مؤقتا</string>
+</resources>

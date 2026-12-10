@@ -20,7 +20,7 @@ data class WebDavConfig(
     val baseUrl: String = "",
     val user: String = "",
     val password: String = "",
-    val folder: String = "FuwaStream",
+    val folder: String = "FuwaArab",
     /** Off by default: theme, quality and folders are device-specific. */
     val syncSettings: Boolean = false,
     /** Off by default: every 12 hours, unmetered networks only. */

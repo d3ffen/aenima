@@ -1,0 +1,28 @@
+<resources>
+    <string name="webdav_title">مزامنة WebDAV</string>
+    <string name="webdav_off">غير مفعل</string>
+    <string name="webdav_never">لم تتم المزامنة بعد</string>
+    <string name="webdav_last">آخر مزامنة: %1$s</string>
+    <string name="webdav_status">الحالة: %1$s</string>
+    <string name="webdav_disclosure">اختياري. ترسل النسخة الاحتياطية (المفضلة والسجل والتقدم) إلى خادم WebDAV الخاص بك عبر https، دون تشفير إضافي من التطبيق. وقد تعود العناصر المحذوفة على هاتف لتظهر من هاتف آخر (فالحذف لا يزامن). وتحفظ كلمة المرور في ملف خاص لا يدخل في النسخ الاحتياطي ويحذف مع \"حذف جميع البيانات\"؛ أما الملف على الخادم فيبقى.</string>
+    <string name="webdav_url">عنوان الخادم (https)</string>
+    <string name="webdav_user">اسم المستخدم</string>
+    <string name="webdav_password">كلمة مرور التطبيق</string>
+    <string name="webdav_folder">المجلد</string>
+    <string name="webdav_sync_settings">مزامنة الإعدادات أيضا</string>
+    <string name="webdav_periodic">مزامنة تلقائية كل 12 ساعة (Wi-Fi فقط)</string>
+    <string name="webdav_test">اختبار الاتصال</string>
+    <string name="webdav_sync_now">زامن الآن</string>
+    <string name="webdav_test_ok">نجح الاتصال</string>
+    <string name="webdav_sync_ok">اكتملت المزامنة</string>
+    <string name="webdav_err_https">يجب أن يبدأ العنوان بالصيغة https://</string>
+    <string name="webdav_err_auth">اسم المستخدم أو كلمة المرور غير صحيحة</string>
+    <string name="webdav_err_forbidden">رفض الخادم الوصول</string>
+    <string name="webdav_err_notfound">العنوان أو المجلد غير موجود</string>
+    <string name="webdav_err_conflict">تغير الملف على جهاز آخر؛ أعد المحاولة</string>
+    <string name="webdav_err_redirect">يعيد الخادم التوجيه إلى عنوان آخر؛ استخدم العنوان النهائي</string>
+    <string name="webdav_err_toolarge">ملف النسخة الاحتياطية على الخادم كبير جدا</string>
+    <string name="webdav_err_corrupt">الملف على الخادم ليس نسخة احتياطية صالحة</string>
+    <string name="webdav_err_toonew">الملف على الخادم أنشأه إصدار أحدث من التطبيق</string>
+    <string name="webdav_err_other">فشل: %1$s</string>
+</resources>

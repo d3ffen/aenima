@@ -198,7 +198,7 @@ class MainActivity : ComponentActivity() {
         handleAniListRedirect(intent)
     }
 
-    /** `fuwastream://anilist#access_token=...`: validated and stored by AniListSync; the token is never logged. */
+    /** `aniarab://anilist#access_token=...`: validated and stored by AniListSync; the token is never logged. */
     private fun handleAniListRedirect(intent: Intent) {
         val uri = intent.data?.takeIf { it.scheme == "fuwastream" && it.host == "anilist" } ?: return
         val sync = (application as FuwaApp).container.aniListSync

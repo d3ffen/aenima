@@ -46,7 +46,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="fuwastream" android:host="anilist" />
             </intent-filter>
-            <!-- Watch-party invite: fuwastream://nobar/CODE; the code is validated before it is used. -->
+            <!-- Watch-party invite: aniarab://nobar/CODE; the code is validated before it is used. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

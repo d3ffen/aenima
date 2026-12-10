@@ -49,7 +49,7 @@ android {
   lint { fatal += "NewApi" }
 
   defaultConfig {
-    applicationId = "com.fuwanime.app"
+    applicationId = "com.aniarab.app"
     minSdk = 24
     targetSdk = 37
     // F-Droid & CI pass VERSION_CODE/VERSION_NAME as env vars. Fallback to fixed
@@ -60,11 +60,11 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     // Where the in-app updater looks for releases. Pinned to the official repo: a fork build or CI run must not
     // point users at another repo (UPDATE_REPO overrides it for a fork that ships its own releases).
-    // AniList sync stays hidden until the owner registers a client (redirect fuwastream://anilist) and passes its id.
+    // AniList sync stays hidden until the owner registers a client (redirect aniarab://anilist) and passes its id.
     val anilistClientId = (project.findProperty("ANILIST_CLIENT_ID") as String?) ?: System.getenv("ANILIST_CLIENT_ID") ?: ""
     buildConfigField("String", "ANILIST_CLIENT_ID", "\"$anilistClientId\"")
     buildConfigField("boolean", "UPDATER", (!fdroidBuild).toString())
-    buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("UPDATE_REPO") ?: "fuwanime/fuwastream"}\"")
+    buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("UPDATE_REPO") ?: "d3ffen/aniarab"}\"")
   }
 
   signingConfigs {

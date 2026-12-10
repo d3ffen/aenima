@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Favorites widget -->
+    <string name="widget_favorites_name">المفضلة</string>
+    <string name="widget_favorites_desc">أنميك ومانغاك المفضلة، مباشرة من الشاشة الرئيسية</string>
+    <string name="widget_favorites_title">المفضلة</string>
+    <string name="widget_favorites_empty">لا مفضلة بعد</string>
+    <string name="widget_favorites_anime">أنمي</string>
+    <string name="widget_favorites_manga">مانغا</string>
+
+    <!-- Schedule widget -->
+    <string name="widget_schedule_name">جدول العرض</string>
+    <string name="widget_schedule_desc">حلقات الأنمي المعروضة اليوم</string>
+    <string name="widget_schedule_header">الجدول · %1$s</string>
+    <string name="widget_schedule_loading">جار تحميل الجدول…</string>
+    <string name="widget_schedule_empty">لا عروض اليوم</string>
+    <string name="widget_schedule_error">تعذر تحميل الجدول</string>
+    <string name="widget_schedule_open">فتح الجدول</string>
+
+    <!-- Stats widget -->
+    <string name="widget_stats_name">إحصاءات المشاهدة</string>
+    <string name="widget_stats_desc">ملخص وقت المشاهدة والحلقات والأنمي</string>
+    <string name="widget_stats_title">الإحصاءات</string>
+    <string name="widget_stats_total">إجمالي المشاهدة</string>
+    <string name="widget_stats_episodes">حلقات مكتملة</string>
+    <string name="widget_stats_anime">أنمي تمت مشاهدته</string>
+    <string name="widget_stats_genres">النوع المفضل</string>
+    <string name="widget_stats_summary_line">%1$d حلقة · %2$d أنمي</string>
+    <string name="widget_stats_empty">لا إحصاءات بعد</string>
+    <string name="widget_stats_empty_hint">شاهد حلقة واحدة أولا، وستظهر الأرقام هنا</string>
+
+    <!-- Weekly stats widget -->
+    <string name="widget_weekly_stats_name">إحصاءات أسبوعية</string>
+    <string name="widget_weekly_stats_desc">وقت المشاهدة والحلقات المكتملة هذا الأسبوع</string>
+    <string name="widget_weekly_stats_title">هذا الأسبوع</string>
+    <string name="widget_weekly_stats_time">وقت المشاهدة</string>
+    <string name="widget_weekly_stats_episodes_line">%1$d حلقة مكتملة</string>
+    <string name="widget_weekly_stats_avg">المتوسط / يوم</string>
+    <string name="widget_weekly_stats_empty">لا مشاهدة هذا الأسبوع</string>
+
+    <!-- Widget size configure activity -->
+    <string name="widget_config_title">حجم الودجة</string>
+    <string name="widget_config_subtitle">اختر حجم %1$s</string>
+    <string name="widget_config_small">صغير</string>
+    <string name="widget_config_small_desc">2 × 2 · مختصر</string>
+    <string name="widget_config_medium">متوسط</string>
+    <string name="widget_config_medium_desc">4 × 2 · عريض</string>
+    <string name="widget_config_large">كبير</string>
+    <string name="widget_config_large_desc">4 × 4 · كامل</string>
+    <string name="widget_config_confirm">تثبيت الودجة</string>
+    <string name="widget_config_cancel">إلغاء</string>
+    <string name="widget_config_hint">يمكن تغيير الحجم لاحقا بالضغط المطول على الودجة في الشاشة الرئيسية.</string>
+</resources>

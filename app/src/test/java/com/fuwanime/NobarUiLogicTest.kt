@@ -19,11 +19,11 @@ class NobarUiLogicTest {
     }
 
     @Test fun deepLinkYieldsNormalizedCode() {
-        assertEquals("ABC234", parseNobarLink("fuwastream://nobar/abc234"))
-        assertEquals("ABC234", parseNobarLink("fuwastream://nobar/ABC234/"))
-        assertNull(parseNobarLink("fuwastream://nobar/ABC23"))
-        assertNull(parseNobarLink("fuwastream://nobar/ABC230"))
-        assertNull(parseNobarLink("fuwastream://anilist/ABC234"))
+        assertEquals("ABC234", parseNobarLink("aniarab://nobar/abc234"))
+        assertEquals("ABC234", parseNobarLink("aniarab://nobar/ABC234/"))
+        assertNull(parseNobarLink("aniarab://nobar/ABC23"))
+        assertNull(parseNobarLink("aniarab://nobar/ABC230"))
+        assertNull(parseNobarLink("aniarab://anilist/ABC234"))
         assertNull(parseNobarLink(null))
     }
 }

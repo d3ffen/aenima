@@ -57,6 +57,7 @@ import java.util.concurrent.TimeUnit
 import com.fuwanime.data.remote.AnimeApiService
 import com.fuwanime.data.manga.mangaCacheClient
 import com.fuwanime.data.remote.ForceCache
+import com.fuwanime.data.remote.Anime3rbSource
 import com.fuwanime.data.remote.AnimekompiSource
 import com.fuwanime.data.remote.KuramanimeSource
 import com.fuwanime.data.remote.OtakudesuSource
@@ -116,6 +117,7 @@ class AppContainer(private val app: Application) {
     val animeRepository = AnimeRepository(
         AnimeApiService.create(apiHttpClient),
         AnimeApiService.create(apiHttpClient.newBuilder().addInterceptor(ForceCache).build()),
+        anime3rb = Anime3rbSource(httpClient, base = remoteBase("a3", Anime3rbSource.BASE)),
         kuramanime = KuramanimeSource(httpClient, mature = { !settingsStore.hideMature.first() }, base = remoteBase("kr", KuramanimeSource.BASE)),
         animekompi = AnimekompiSource(httpClient, mature = { !settingsStore.hideMature.first() }, base = akBase),
         rajadonghua = RajadonghuaSource(httpClient, mature = { !settingsStore.hideMature.first() }, base = remoteBase("rj", RajadonghuaSource.BASE)),

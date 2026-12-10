@@ -124,7 +124,7 @@ class UpdateRepository(
         val apk = selectApk(release.assets)
         UpdateInfo(
             tag = release.tagName,
-            title = release.name?.takeIf { it.isNotBlank() } ?: "FuwaStream ${release.tagName.removePrefix("v")}",
+            title = release.name?.takeIf { it.isNotBlank() } ?: "FuwaArab ${release.tagName.removePrefix("v")}",
             notes = release.body.orEmpty().trim(),
             apkUrl = apk?.url,
             apkSha256 = parseSha256Digest(apk?.digest),

@@ -1,0 +1,44 @@
+<resources>
+    <string name="system_channel_new_episodes_name">حلقات جديدة</string>
+    <string name="system_channel_new_episodes_desc">إشعارات الحلقات الجديدة للأنمي المفضل</string>
+    <string name="system_new_episode_text">الحلقة %1$s عرضت الآن!</string>
+    <plurals name="system_new_episodes_summary">
+        <item quantity="other">%1$d حلقة جديدة</item>
+    </plurals>
+    <string name="system_channel_new_chapters_name">فصول جديدة</string>
+    <string name="system_channel_new_chapters_desc">إشعارات الفصول الجديدة للمانغا المستمرة</string>
+    <string name="system_new_chapter_text">الفصل %1$s جديد!</string>
+    <string name="system_action_watch">مشاهدة</string>
+    <string name="system_action_read">قراءة</string>
+    <plurals name="system_new_chapters_summary">
+        <item quantity="other">%1$d فصل جديد</item>
+    </plurals>
+    <string name="system_shortcut_search_short">بحث</string>
+    <string name="system_shortcut_search_long">بحث عن أنمي</string>
+    <string name="system_shortcut_schedule_short">الجدول</string>
+    <string name="system_shortcut_schedule_long">جدول العرض</string>
+    <string name="system_shortcut_continue_long">متابعة %1$s</string>
+    <string name="widget_continue_name">متابعة المشاهدة</string>
+    <string name="widget_continue_desc">تابع آخر أنمي ومانغا فتحتهما</string>
+    <string name="system_widget_continue">متابعة</string>
+    <string name="system_widget_empty">لا مشاهدات أو قراءات بعد</string>
+    <string name="system_widget_explore">استكشاف</string>
+    <string name="system_widget_episode">حلقة %1$s</string>
+    <string name="system_widget_chapter">%1$s · ص %2$d/%3$d</string>
+    <string name="system_download_title">%1$s • الحلقة %2$s</string>
+    <string name="system_download_no_source">لا يوجد مصدر فيديو لهذه الحلقة بعد.</string>
+    <string name="system_download_no_storage">مساحة التخزين غير متاحة.</string>
+    <string name="system_channel_app_updates_name">تحديثات التطبيق</string>
+    <string name="system_channel_app_updates_desc">إشعار عند توفر إصدار جديد من FuwaStream</string>
+    <string name="system_app_update_title">تحديث %1$s متاح</string>
+    <string name="applock_title">قفل التطبيق</string>
+    <string name="applock_desc">يطلب بصمة إصبع أو تعرف الوجه أو قفل الشاشة عند فتح التطبيق. وتخفى معاينة التطبيق في قائمة التطبيقات الأخيرة، فتحجب لقطات الشاشة أيضا. وتبقى الإشعارات والودجات تعرض العناوين.</string>
+    <string name="applock_unavailable">عين قفل شاشة أو سجل بصمة إصبع في إعدادات النظام لتفعيل قفل التطبيق.</string>
+    <string name="applock_unlock">فتح القفل</string>
+    <string name="applock_prompt_title">FuwaStream مقفل</string>
+    <string name="applock_prompt_sub">أكد هويتك للمتابعة</string>
+    <string name="applock_enable_title">تفعيل قفل التطبيق</string>
+    <string name="applock_grace_title">إعادة القفل بعد</string>
+    <string name="applock_grace_now">في كل مرة تعود</string>
+    <string name="applock_grace_seconds">%1$d ثانية</string>
+</resources>

@@ -4,8 +4,8 @@ import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.fuwanime.R
 
-/** Support page opened from the top bar and the Settings donation card. */
-const val TRAKTEER_URL = "https://trakteer.id/fuwanime/"
+/** Support page opened from the top bar and the Settings donation card. TODO(aniarab): point at the fork owner's own support page or hide the card. */
+const val TRAKTEER_URL = "https://github.com/d3ffen/aniarab"
 
 /** One purpose-labelled group of domains the app contacts. */
 class HostGroup(@StringRes val label: Int, val domains: List<String>)
@@ -16,7 +16,7 @@ class HostGroup(@StringRes val label: Int, val domains: List<String>)
  * A host is covered when it equals a domain or ends with ".$domain".
  */
 val THIRD_PARTY_HOSTS: List<HostGroup> = listOf(
-    HostGroup(R.string.legal_hosts_anime, listOf("animein.net", "kuramanime.ing", "animekompi.sbs", "rajadonghua.com", "pixeldrain.com", "filedon.co", "krakenfiles.com", "blogger.com", "otakudesu.blog", "desustream.net", "desustream.com", "odcloud.net", "odvidhide.com", "archive.org")),
+    HostGroup(R.string.legal_hosts_anime, listOf("anime3rb.com", "vid3rb.com", "animein.net", "kuramanime.ing", "animekompi.sbs", "rajadonghua.com", "pixeldrain.com", "filedon.co", "krakenfiles.com", "blogger.com", "otakudesu.blog", "desustream.net", "desustream.com", "odcloud.net", "odvidhide.com", "archive.org")),
     HostGroup(
         R.string.legal_hosts_manga,
         listOf(

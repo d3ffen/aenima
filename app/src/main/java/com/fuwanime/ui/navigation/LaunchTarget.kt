@@ -17,9 +17,9 @@ sealed interface LaunchTarget {
     data class Nobar(val code: String) : LaunchTarget
 }
 
-/** The room code of a `fuwastream://nobar/CODE` link, or null for any other or malformed link. */
+/** The room code of a `aniarab://nobar/CODE` link, or null for any other or malformed link. */
 fun parseNobarLink(uri: String?): String? {
-    val rest = uri?.removePrefix("fuwastream://nobar/")?.takeIf { it != uri } ?: return null
+    val rest = uri?.removePrefix("aniarab://nobar/")?.takeIf { it != uri } ?: return null
     return com.fuwanime.data.nobar.RoomCode.normalize(rest.trimEnd('/'))
 }
 

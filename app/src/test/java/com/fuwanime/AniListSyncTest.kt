@@ -27,15 +27,15 @@ import org.junit.Test
 
 class AniListSyncTest {
     @Test fun redirectFragmentYieldsTheToken() {
-        assertEquals("abc.def-1", parseAniListRedirect("fuwastream://anilist#access_token=abc.def-1&token_type=Bearer&expires_in=31536000"))
+        assertEquals("abc.def-1", parseAniListRedirect("aniarab://anilist#access_token=abc.def-1&token_type=Bearer&expires_in=31536000"))
     }
 
     @Test fun redirectWithoutTokenOrWithErrorIsRejected() {
-        assertNull(parseAniListRedirect("fuwastream://anilist"))
-        assertNull(parseAniListRedirect("fuwastream://anilist#error=access_denied&error_description=x"))
-        assertNull(parseAniListRedirect("fuwastream://anilist#access_token="))
-        assertNull(parseAniListRedirect("fuwastream://anilist?access_token=query-is-not-the-fragment"))
-        assertNull(parseAniListRedirect("fuwastream://other#access_token=t"))
+        assertNull(parseAniListRedirect("aniarab://anilist"))
+        assertNull(parseAniListRedirect("aniarab://anilist#error=access_denied&error_description=x"))
+        assertNull(parseAniListRedirect("aniarab://anilist#access_token="))
+        assertNull(parseAniListRedirect("aniarab://anilist?access_token=query-is-not-the-fragment"))
+        assertNull(parseAniListRedirect("aniarab://other#access_token=t"))
     }
 
     @Test fun pendingLoginExpiresAfterThreeMinutes() {

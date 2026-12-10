@@ -120,6 +120,7 @@ data class ExploreUiState(
     val kuramanimeLoading: Boolean = false,
     val animekompiLoading: Boolean = false,
     val otakudesuLoading: Boolean = false,
+    val anime3rbLoading: Boolean = false,
     val donghuaLoading: Boolean = false,
 )
 
@@ -160,6 +161,8 @@ class ExploreViewModel(
     private var animekompiRaw = emptyList<Anime>()
     private var otakudesuJob: Job? = null
     private var otakudesuRaw = emptyList<Anime>()
+    private var anime3rbJob: Job? = null
+    private var anime3rbRaw = emptyList<Anime>()
     private var donghuaJob: Job? = null
     private var donghuaRaw = emptyList<Anime>()
     private var donghuaPage = 0
@@ -257,6 +260,7 @@ class ExploreViewModel(
         kuramanimeRaw = emptyList()
         animekompiRaw = emptyList()
         otakudesuRaw = emptyList()
+        anime3rbRaw = emptyList()
         donghuaRaw = emptyList()
         donghuaPage = 0
         donghuaEnd = false
@@ -276,19 +280,20 @@ class ExploreViewModel(
             animekompiJob?.cancel()
             otakudesuJob?.cancel()
             donghuaJob?.cancel()
-            _state.update { it.copy(kuramanimeLoading = false, animekompiLoading = false, otakudesuLoading = false, donghuaLoading = false, mangaLoading = false) }
+            _state.update { it.copy(kuramanimeLoading = false, animekompiLoading = false, otakudesuLoading = false, anime3rbLoading = false, donghuaLoading = false, mangaLoading = false) }
         } else if (f.type == TypeFilter.DONGHUA) {
             // Donghua owns its pager; the normal anime catalogs stay out of the list.
             kuramanimeJob?.cancel()
             animekompiJob?.cancel()
             otakudesuJob?.cancel()
-            _state.update { it.copy(kuramanimeLoading = false, animekompiLoading = false, otakudesuLoading = false) }
+            _state.update { it.copy(kuramanimeLoading = false, animekompiLoading = false, otakudesuLoading = false, anime3rbLoading = false) }
             loadMore()
         } else {
             loadMore()
             searchKuramanime(f.query)
             searchAnimekompi(f.query)
             searchOtakudesu(f.query)
+            searchAnime3rb(f.query)
         }
         if (f.kind.includesManga) searchManga(f.query) else _state.update { it.copy(mangaResults = emptyList(), mangaLoading = false) }
     }
@@ -380,6 +385,32 @@ class ExploreViewModel(
     }
 
     /** Otakudesu as an additive anime source: search when typing, ongoing plus complete listings when idle. */
+    /** Anime3rb as the Arabic catalogue: search when typing, newest additions when the query is empty. */
+    private fun searchAnime3rb(query: String) {
+        anime3rbJob?.cancel()
+        val q = query.trim()
+        anime3rbJob = viewModelScope.launch {
+            _state.update { it.copy(anime3rbLoading = true) }
+            val result = try {
+                if (q.length >= 2) {
+                    repo.anime3rbSearch(q, includeMature())
+                } else {
+                    coroutineScope {
+                        (1..2).map { page -> async { repo.anime3rbLatest(page, includeMature()).getOrDefault(emptyList()) } }
+                            .awaitAll().flatten().let { Result.success(it) }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            anime3rbRaw = result.getOrDefault(emptyList()).let { if (q.length >= 2) it.take(50) else it }
+            _state.update { it.copy(anime3rbLoading = false) }
+            refilter(fillPage = false)
+        }
+    }
+
     private fun searchOtakudesu(query: String) {
         otakudesuJob?.cancel()
         val q = query.trim()
@@ -548,6 +579,14 @@ class ExploreViewModel(
                     StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
                 } && f.type.matches(a) && animeAllowed(a)
         }
+        val a3Filtered = if (!f.kind.includesAnime || f.type == TypeFilter.DONGHUA) emptyList() else anime3rbRaw.filter { a ->
+            (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
+                when (f.status) {
+                    StatusFilter.ALL -> true
+                    StatusFilter.ONGOING -> a.isOngoing
+                    StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
+                } && f.type.matches(a) && animeAllowed(a)
+        }
         val rjdFiltered = if (!f.kind.includesAnime || f.type != TypeFilter.DONGHUA) emptyList() else donghuaRaw.filter { a ->
             (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
                 when (f.status) {
@@ -556,8 +595,8 @@ class ExploreViewModel(
                     StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
                 } && f.type.matches(a) && animeAllowed(a)
         }
-        // Sources merge into one deduped list, Otakudesu first (it carries the 1080p downloads); donghua only ever appears through its own chip.
-        val merged = (odFiltered + filtered + krFiltered + akFiltered + rjdFiltered)
+        // Sources merge into one deduped list, Anime3rb first (Arabic titles, Arabic subs); donghua only ever appears through its own chip.
+        val merged = (a3Filtered + odFiltered + filtered + krFiltered + akFiltered + rjdFiltered)
             .distinctBy { it.id }
             .distinctBy { titleKey(it.title).ifEmpty { it.title.trim().lowercase() } }
         val mangaShown = if (f.kind.includesManga) {

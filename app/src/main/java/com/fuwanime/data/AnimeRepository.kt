@@ -5,11 +5,13 @@ import com.fuwanime.ui.player.firstByPriority
 import com.fuwanime.util.UiText
 import com.fuwanime.util.UiTextException
 import androidx.annotation.StringRes
+import com.fuwanime.data.remote.Anime3rbSource
 import com.fuwanime.data.remote.AnimeApiService
 import com.fuwanime.data.remote.AnimekompiSource
 import com.fuwanime.data.remote.OtakudesuSource
 import com.fuwanime.data.remote.KuramanimeSource
 import com.fuwanime.data.remote.RajadonghuaSource
+import com.fuwanime.data.remote.isAnime3rbId
 import com.fuwanime.data.remote.isAnimekompiId
 import com.fuwanime.data.remote.isKuramanimeId
 import com.fuwanime.data.remote.isOtakudesuId
@@ -48,6 +50,8 @@ private const val ALTERNATE_TIMEOUT_MS = 12_000L
 class AnimeRepository(
     private val api: AnimeApiService,
     private val cachedApi: AnimeApiService = api,
+    /** Arabic catalogue; primary by design in this fork (no Indonesian subtitles). */
+    private val anime3rb: Anime3rbSource? = null,
     private val kuramanime: KuramanimeSource? = null,
     private val animekompi: AnimekompiSource? = null,
     private val rajadonghua: RajadonghuaSource? = null,
@@ -182,7 +186,11 @@ class AnimeRepository(
     suspend fun detailWithSeasons(id: String): Result<AnimeDetail> = detailFlight.get(id) { loadDetail(id) }
 
     private suspend fun loadDetail(id: String): Result<AnimeDetail> = io {
-        if (isAnimekompiId(id)) {
+        if (isAnime3rbId(id)) {
+            val a3 = anime3rb ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
+            val anime = a3.detail(id)
+            AnimeDetail(animeCache.merge(id, anime, ::mergeAnime)!!, emptyList())
+        } else if (isAnimekompiId(id)) {
             val ak = animekompi ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
             val anime = ak.detail(id)
             AnimeDetail(animeCache.merge(id, anime, ::mergeAnime)!!, emptyList())
@@ -215,6 +223,10 @@ class AnimeRepository(
             episodePages[animeId]?.get(page)?.let { return@io it }
         }
         val episodes = when {
+            isAnime3rbId(animeId) ->
+                // Anime3rb ships the full episode list with the detail payload, newest-first.
+                if (page != 0) emptyList()
+                else (anime3rb?.episodes(animeId).orEmpty()).sortedByDescending { it.sortKey }
             isAnimekompiId(animeId) ->
                 // Animekompi returns the full list with the detail payload; newest-first on page 0.
                 if (page != 0) emptyList()
@@ -243,7 +255,11 @@ class AnimeRepository(
 
     /** Server-side substring match on the episode number, e.g. "10" -> 10, 100–109, 110, 210… */
     suspend fun searchEpisodes(animeId: String, query: String): Result<List<Episode>> = io {
-        if (isAnimekompiId(animeId)) {
+        if (isAnime3rbId(animeId)) {
+            val q = query.trim()
+            val all = episodePages[animeId]?.get(0) ?: anime3rb?.episodes(animeId).orEmpty().sortedByDescending { it.sortKey }
+            all.filter { it.number.contains(q, ignoreCase = true) || it.title.contains(q, ignoreCase = true) }
+        } else if (isAnimekompiId(animeId)) {
             val q = query.trim()
             val all = episodePages[animeId]?.get(0) ?: animekompi?.episodes(animeId).orEmpty()
             all.filter { it.number.contains(q, ignoreCase = true) || it.title.contains(q, ignoreCase = true) }
@@ -289,7 +305,7 @@ class AnimeRepository(
 
     /** For episodes opened from history: estimate the page from the episode number, then verify. */
     private suspend fun locatePage(animeId: String, episode: Episode): Int? {
-        if (isAnimekompiId(animeId) || isKuramanimeId(animeId) || isRajadonghuaId(animeId) || isOtakudesuId(animeId)) {
+        if (isAnime3rbId(animeId) || isAnimekompiId(animeId) || isKuramanimeId(animeId) || isRajadonghuaId(animeId) || isOtakudesuId(animeId)) {
             val page = pageOf(animeId, episode.id)
             if (page != null) return page
             // ensure page 0 loaded
@@ -311,7 +327,12 @@ class AnimeRepository(
     suspend fun stream(episodeId: String): Result<EpisodeStream> = streamFlight.get(episodeId) { loadStream(episodeId) }
 
     private suspend fun loadStream(episodeId: String): Result<EpisodeStream> = io {
-        if (isAnimekompiId(episodeId)) {
+        if (isAnime3rbId(episodeId)) {
+            val a3 = anime3rb ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))
+            val stream = a3.stream(episodeId)
+            if (stream.sources.isEmpty()) throw UiTextException(UiText(R.string.common_error_stream_unavailable))
+            stream
+        } else if (isAnimekompiId(episodeId)) {
             val ak = animekompi ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))
             val stream = ak.stream(episodeId)
             if (stream.sources.isEmpty()) throw UiTextException(UiText(R.string.common_error_stream_unavailable))
@@ -391,6 +412,7 @@ class AnimeRepository(
             return null
         }
         return listOfNotNull<Pair<String, suspend () -> EpisodeStream?>>(
+            anime3rb?.takeIf { enabled("a3") }?.let { a3 -> "a3:" to { branch(a3::search, a3::episodes, a3::stream) } },
             otakudesu?.takeIf { enabled("od") }?.let { od -> "od:" to { branch(od::search, od::episodes, od::stream) } },
             kuramanime?.takeIf { enabled("kr") }?.let { kr -> "kr:" to { branch(kr::search, kr::episodes, kr::stream) } },
             animekompi?.takeIf { enabled("ak") }?.let { ak -> "ak:" to { branch(ak::search, ak::episodes, ak::stream) } },
@@ -498,6 +520,31 @@ class AnimeRepository(
     // --- Otakudesu browse/search (additive source) ---
 
     /** Ongoing and complete listings, one page each; [order] "complete" reads the finished list. */
+    // --- Anime3rb browse/search (Arabic catalogue, the fork's primary source) ---
+
+    suspend fun anime3rbBrowse(page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {
+        val a3 = anime3rb?.takeIf { enabled("a3") } ?: return@io emptyList()
+        val items = a3.browse(page).items
+        remember(if (includeMature) items else visible(items))
+    }
+
+    suspend fun anime3rbLatest(page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {
+        val a3 = anime3rb?.takeIf { enabled("a3") } ?: return@io emptyList()
+        val items = a3.latest(page).items
+        remember(if (includeMature) items else visible(items))
+    }
+
+    suspend fun anime3rbSearch(query: String, includeMature: Boolean = false): Result<List<Anime>> = io {
+        val a3 = anime3rb?.takeIf { enabled("a3") } ?: return@io emptyList()
+        val items = a3.search(query)
+        remember(if (includeMature) items else visible(items))
+    }
+
+    suspend fun anime3rbGenres(): Result<List<Pair<String, String>>> = io {
+        val a3 = anime3rb?.takeIf { enabled("a3") } ?: return@io emptyList()
+        a3.genres().map { it.slug to it.name }
+    }
+
     suspend fun otakudesuBrowse(order: String = "ongoing", page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {
         val od = otakudesu?.takeIf { enabled("od") } ?: return@io emptyList()
         val items = od.browse(order, page).items

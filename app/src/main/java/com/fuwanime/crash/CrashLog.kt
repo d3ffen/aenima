@@ -106,7 +106,7 @@ class CrashStore(noBackupDir: File) {
 class IssueLink(val url: String, val truncated: Boolean, val fullBody: String)
 
 object IssueUrl {
-    private const val BASE = "https://github.com/fuwanime/fuwastream/issues/new"
+    private const val BASE = "https://github.com/d3ffen/aniarab/issues/new"
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
