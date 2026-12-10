@@ -1,0 +1,331 @@
+name: Build & Test (CI)
+
+on:
+  push:
+    branches: [main, qa-smoke]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: Run the emulator smoke test and capture screenshots
+        type: boolean
+        default: false
+      qa:
+        description: QA run with animations on, gesture navigation and screen recordings
+        type: boolean
+        default: false
+      translate:
+        description: Translate one real Comix chapter on the emulator (bundled OCR + ML Kit EN→ID)
+        type: boolean
+        default: false
+      profile:
+        description: Generate the baseline profile on an emulator and upload it as an artifact
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Superseded PR runs are cancelled; pushes to main/qa-smoke and manual runs get a unique group
+# so they never cancel each other (the main push saves the caches PRs read).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0  # tags are needed to derive the version name
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          gradle-version: "9.3.1"
+
+      # Robolectric downloads its android-all jars to ~/.m2 at TEST runtime (NOT via Gradle,
+      # so setup-gradle's ~/.gradle cache does NOT cover them). Without this cache every run
+      # re-downloads from Maven Central and the whole test suite fails with
+      # IOException/HttpURLConnection whenever the network to Maven is slow or blocked.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
+      # Prefetch the SDK-35 android-all jar the tests use (@Config(sdk = [35])) with retries, so a
+      # flaky Maven Central can't fail the test step. Skipped when the cache already restored it.
+      - name: Prefetch Robolectric android-all jar (retry on flaky network)
+        run: |
+          DIR="$HOME/.m2/repository/org/robolectric/android-all-instrumented/15-robolectric-13954326-i7"
+          JAR="$DIR/android-all-instrumented-15-robolectric-13954326-i7.jar"
+          if [ -f "$JAR" ]; then echo "Robolectric jar sudah ada (cache)."; exit 0; fi
+          mkdir -p "$DIR"
+          URL="https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/15-robolectric-13954326-i7/android-all-instrumented-15-robolectric-13954326-i7.jar"
+          for attempt in 1 2 3 4 5; do
+            echo "Download percobaan $attempt..."
+            if curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 30 -o "$JAR" "$URL"; then
+              echo "Berhasil."; break
+            fi
+            sleep 10
+          done
+          test -f "$JAR"
+
+      # Rust core (rust/README.md): pinned toolchain from rust/rust-toolchain.toml, cargo-ndk, runner NDK (r28+ for 16 KB pages).
+      - name: Cache cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk
+            rust/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('rust/rust-toolchain.toml', 'rust/**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install Rust toolchain, cargo-ndk and NDK
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustc --version
+          command -v cargo-ndk || cargo install cargo-ndk --locked --version 4.1.2
+          NDK="$ANDROID_NDK_LATEST_HOME"
+          NDK_MAJOR=$(basename "$NDK" | cut -d. -f1)
+          echo "NDK: $NDK (r$NDK_MAJOR)"
+          test "$NDK_MAJOR" -ge 28
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+
+      - name: Rust tests
+        working-directory: rust
+        run: cargo test --workspace
+
+      - name: Upload Cargo.lock
+        # The lock file is generated here (no local toolchain); download it from the run and commit it as rust/Cargo.lock.
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cargo-lock
+          path: rust/Cargo.lock
+
+      - name: Build host Rust library for JVM tests
+        # Unit tests load it through JNA (-Djna.library.path, set in app/build.gradle.kts) when it exists.
+        working-directory: rust
+        run: cargo build --release -p fuwa-core
+
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "Release signing secrets are missing; building unsigned artifacts (expected for fork PRs)."
+            echo "HAS_SIGNING=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          EFFECTIVE_ALIAS="${KEY_ALIAS:-fuwanime}"
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$EFFECTIVE_ALIAS" >/dev/null 2>&1; then
+            EFFECTIVE_ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
+              | awk -F, '/PrivateKeyEntry/ { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1; exit }')
+          fi
+          if [ -z "$EFFECTIVE_ALIAS" ]; then
+            echo "::error::No private-key alias was found in the release keystore."
+            exit 1
+          fi
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$EFFECTIVE_ALIAS" >> "$GITHUB_ENV"
+          echo "HAS_SIGNING=true" >> "$GITHUB_ENV"
+
+      - name: Set version name
+        run: |
+          # 30M offset keeps codes above installs made by older builds (epoch-minute codes ~29.7M).
+          echo "VERSION_CODE=$((30000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            BASE=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            [ -n "$BASE" ] || BASE=v2.1.0
+            echo "VERSION_NAME=${BASE#v}-build.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle testDebugUnitTest assembleRelease --stacktrace
+
+      - name: Rust/Kotlin parity tests actually ran
+        # The tests skip themselves (JUnit assumption) when the host library does not load; here that would hide a broken bridge.
+        run: |
+          for t in MetaParityTest BackupParityTest OtakudesuParityTest; do
+            f=app/build/test-results/testDebugUnitTest/TEST-com.fuwanime.$t.xml
+            grep -m1 '<testsuite ' "$f"
+            grep -q 'tests="1"' "$f" && grep -q 'skipped="0"' "$f" || { head -30 "$f"; exit 1; }
+          done
+
+      - name: F-Droid switch builds
+        # Keeps FDROID_BUILD from rotting without writing a second set of APKs into the release folder.
+        env:
+          FDROID_BUILD: "true"
+          ALLOW_UNSIGNED_RELEASE: "true"
+        run: gradle processReleaseMainManifest compileReleaseKotlin -PabiSplits=false --stacktrace
+
+      - name: Room schema drift guard
+        # KSP rewrites app/schemas on every build; any change means an entity changed without a committed schema.
+        run: test -z "$(git status --porcelain -- app/schemas)" || { git status --short app/schemas; git diff app/schemas | head -60; exit 1; }
+
+      - name: Verify release signing certificate
+        # Forks sign with their own keystore; the pin guards the upstream key only.
+        if: env.HAS_SIGNING == 'true' && github.repository == 'fuwanime/fuwastream'
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          APK=$(ls app/build/outputs/apk/release/*arm64-v8a*.apk 2>/dev/null | head -1)
+          [ -n "$APK" ] || APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/apksigner.txt"
+          # build-tools 35 and older print "Signer #1 certificate SHA-256 digest:",
+          # while newer versions print "V2 Signer: certificate SHA-256 digest:".
+          CERT=$(grep 'certificate SHA-256 digest' "$RUNNER_TEMP/apksigner.txt" \
+            | head -1 | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+          echo "APK signing certificate SHA-256: $CERT"
+          test -n "$CERT"
+          # Pinned to the permanent FuwaStream keystore so an update never ships with another key.
+          test "$CERT" = "9d192491f8c087ece5ed36f361e16503b07ef1980070ca2939bbfd6a41fc4848"
+
+      - name: Rename artifacts
+        run: |
+          mkdir -p dist
+          for apk in app/build/outputs/apk/release/*.apk; do
+            abi=$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')
+            cp "$apk" "dist/FuwaStream-${VERSION_NAME}-${abi}.apk"
+          done
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: FuwaStream-${{ env.VERSION_NAME }}
+          path: dist/*
+
+  smoke:
+    needs: build
+    if: (github.event_name == 'workflow_dispatch' && (inputs.smoke || inputs.qa)) || (github.event_name == 'push' && github.ref == 'refs/heads/qa-smoke')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: apk
+          merge-multiple: true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: ${{ !inputs.qa }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: .github/scripts/${{ inputs.qa && 'qa' || 'smoke' }}.sh "$(ls apk/*x86_64*.apk 2>/dev/null | head -1 || ls apk/*.apk | head -1)" screenshots
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: smoke-screenshots
+          path: screenshots/
+
+  translate:
+    if: github.event_name == 'workflow_dispatch' && inputs.translate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # The test translates a whole real Comix chapter with the bundled OCR model and ML Kit translation.
+          # Keep the app installed so the translated-page renders survive for the adb pull below.
+          script: |
+            gradle :app:connectedDebugAndroidTest -PabiSplits=false -PskipRust=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --stacktrace
+            code=$?
+            adb pull /sdcard/Download/translation-evidence translation-evidence || true
+            exit $code
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: translation-test-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            translation-evidence/
+
+  profile:
+    if: github.event_name == 'workflow_dispatch' && inputs.profile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: gradle :app:generateBaselineProfile -PskipRust=true --stacktrace
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: baseline-profile
+          path: app/src/release/generated/baselineProfiles/

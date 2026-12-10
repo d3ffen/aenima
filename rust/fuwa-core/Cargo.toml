@@ -1,0 +1,15 @@
+[package]
+name = "fuwa-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "fuwa_core"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+uniffi = { workspace = true }
+unicode-normalization = "0.1.26"
+serde_json = "1"
+regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-case"] }

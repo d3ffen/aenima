@@ -1,0 +1,44 @@
+<resources>
+    <string name="system_channel_new_episodes_name">新剧集</string>
+    <string name="system_channel_new_episodes_desc">收藏动漫的新剧集通知</string>
+    <string name="system_new_episode_text">第 %1$s 集已上线!</string>
+    <plurals name="system_new_episodes_summary">
+        <item quantity="other">%1$d 集新剧集</item>
+    </plurals>
+    <string name="system_channel_new_chapters_name">新章节</string>
+    <string name="system_channel_new_chapters_desc">连载漫画的新章节通知</string>
+    <string name="system_new_chapter_text">第 %1$s 话已上线!</string>
+    <string name="system_action_watch">观看</string>
+    <string name="system_action_read">阅读</string>
+    <plurals name="system_new_chapters_summary">
+        <item quantity="other">%1$d 个新章节</item>
+    </plurals>
+    <string name="system_shortcut_search_short">搜索</string>
+    <string name="system_shortcut_search_long">搜索动漫</string>
+    <string name="system_shortcut_schedule_short">时间表</string>
+    <string name="system_shortcut_schedule_long">播出时间表</string>
+    <string name="system_shortcut_continue_long">继续观看 %1$s</string>
+    <string name="widget_continue_name">继续观看</string>
+    <string name="widget_continue_desc">继续你最近打开的动漫和漫画</string>
+    <string name="system_widget_continue">继续观看</string>
+    <string name="system_widget_empty">还没有观看或阅读记录</string>
+    <string name="system_widget_explore">探索</string>
+    <string name="system_widget_episode">第 %1$s 集</string>
+    <string name="system_widget_chapter">%1$s · 第 %2$d/%3$d 页</string>
+    <string name="system_download_title">%1$s • 第 %2$s 集</string>
+    <string name="system_download_no_source">此剧集暂无视频源。</string>
+    <string name="system_download_no_storage">存储空间不可用。</string>
+    <string name="system_channel_app_updates_name">应用更新</string>
+    <string name="system_channel_app_updates_desc">FuwaStream 有新版本时通知</string>
+    <string name="system_app_update_title">有新版本 %1$s</string>
+    <string name="applock_title">应用锁</string>
+    <string name="applock_desc">打开应用时要求指纹、人脸或锁屏验证。最近任务预览会被隐藏，截屏也会被禁止。通知和小组件仍会显示标题。</string>
+    <string name="applock_unavailable">请在系统设置中设置锁屏或录入指纹，以启用应用锁。</string>
+    <string name="applock_unlock">解锁</string>
+    <string name="applock_prompt_title">FuwaStream 已锁定</string>
+    <string name="applock_prompt_sub">验证后继续</string>
+    <string name="applock_enable_title">启用应用锁</string>
+    <string name="applock_grace_title">重新锁定时间</string>
+    <string name="applock_grace_now">每次返回时</string>
+    <string name="applock_grace_seconds">%1$d 秒</string>
+</resources>

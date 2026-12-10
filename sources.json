@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "sources": {
+    "sh": { "enabled": true },
+    "km": { "enabled": true },
+    "wt": { "enabled": true },
+    "kk": { "enabled": true },
+    "mp": { "enabled": true },
+    "rk": { "enabled": true },
+    "kr": { "enabled": true },
+    "ak": { "enabled": true },
+    "rj": { "enabled": true },
+    "od": { "enabled": true },
+    "nv": { "enabled": true },
+    "nb": { "enabled": true, "baseUrl": "https://fuwastream-nobar.fuwastream-nobar.workers.dev" }
+  }
+}

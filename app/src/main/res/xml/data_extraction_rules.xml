@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Backup and device-to-device transfer for API 31+. Downloaded episodes (external files) are left out:
+   they exceed the cloud quota and can be downloaded again. Everything else uses the defaults.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="external" path="." />
+        <!-- Translator account stores: emails, passwords and API keys in plain text. -->
+        <exclude domain="file" path="mangatranslate_accounts.json" />
+        <exclude domain="file" path="ismanga_accounts.json" />
+        <!-- AniList access token. -->
+        <exclude domain="file" path="anilist_auth.json" />
+        <exclude domain="file" path="webdav_auth.json" />
+        <!-- Trailer WebView cookies (YouTube, Dailymotion). -->
+        <exclude domain="root" path="app_webview" />
+        <!-- Manga downloads fall back here without external storage; same quota reason as external. -->
+        <exclude domain="file" path="manga" />
+        <!-- App lock switch: device-bound. -->
+        <exclude domain="sharedpref" path="applock.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="external" path="." />
+        <!-- Translator account stores: emails, passwords and API keys in plain text. -->
+        <exclude domain="file" path="mangatranslate_accounts.json" />
+        <exclude domain="file" path="ismanga_accounts.json" />
+        <!-- AniList access token. -->
+        <exclude domain="file" path="anilist_auth.json" />
+        <exclude domain="file" path="webdav_auth.json" />
+        <!-- Trailer WebView cookies (YouTube, Dailymotion). -->
+        <exclude domain="root" path="app_webview" />
+        <!-- Manga downloads fall back here without external storage; same quota reason as external. -->
+        <exclude domain="file" path="manga" />
+        <!-- App lock switch: device-bound. -->
+        <exclude domain="sharedpref" path="applock.xml" />
+    </device-transfer>
+</data-extraction-rules>
