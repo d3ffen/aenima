@@ -18,6 +18,7 @@ Upstream commit this fork started from: `33057a2` (v3.6.0).
 | Updater repo | `fuwanime/fuwastream` | **`d3ffen/aniarab`** (`UPDATE_REPO` override still works) |
 | Remote source manifest | `raw.githubusercontent.com/fuwanime/fuwastream/main/sources.json` | **`raw.githubusercontent.com/d3ffen/aniarab/main/sources.json`** |
 | Primary video source | legacy animein.net API + Otakudesu / Kuramanime / Animekompi / RajaDonghua | **Anime3rb (anime3rb.com)** first, Indonesian sources disabled in `sources.json` |
+| Manga sources | Shinigami · Komiku · WEBTOON · KakaManga · MangaPark · Rawkuma | **3asq (3asq.online, Arabic)** first, then the upstream six |
 | UI language | Indonesian (default), + ms / en / zh-CN | **Arabic** (`values-ar/`, 13 files, 1052 strings) + all upstream locales |
 | Locale list | id, ms, en, zh-CN | **ar**, id, ms, en, zh-CN |
 | Contact / crash reports / privacy table | fuwanime | `d3ffen/aniarab`, hosts table updated |
@@ -68,6 +69,28 @@ Wire-up, all inside the existing multi-source architecture:
 
 ID scheme: `a3:<slug>` for a title, `a3:<slug>:<number>` for an episode; stored history / downloads stay stable.
 
+## 2b. The new manga source: 3asq (العاشق)
+
+`app/src/main/java/com/fuwanime/data/manga/Manga3asqSource.kt` — id prefix `3s`, registered **first** so Arabic wins
+search/merge ties. Madara 7.1.5 on WordPress, so listings are HTML and chapters are AJAX:
+
+| Purpose | Request |
+| --- | --- |
+| Search | `POST /wp-admin/admin-ajax.php` `action=wp-manga-search-manga&title=<q>` → JSON `{success, data:[{title,url}]}` |
+| Browse | `GET /manga/[page/N/]?m_orderby=latest\|views` → 21 `div.page-item-detail` cards |
+| Detail | `GET /manga/<slug>/` → `post-title h1`, `.summary_image`, the Arabic info rows (أسماء أخرى / الكاتب / التصنيفات / النوع / سنة الإصدار / الحالة), `.manga-excerpt` |
+| Chapters | `POST /manga/<slug>/ajax/chapters/?t=<page>` → 50 `li.wp-manga-chapter` per page; page 1 carries the pagination, the rest are fetched concurrently |
+| Pages | `GET /manga/<slug>/<chapterSlug>/` → `img.wp-manga-chapter-img` `data-src` (the attribute value has a stray leading space — trimmed) |
+
+Note: `admin-ajax.php?action=manga_get_chapters&manga=<id>` is nonce-guarded on this install and answers 400, while the
+per-manga `ajax/chapters/` route above answers normally. Chapter ids are `3s:<slug>/<chapterSlug>`, which is exactly the
+site's reader path, so `pages()` needs no extra lookup. Dates: `26 نوفمبر، 2026` is parsed, relative `منذ يومين` is 0.
+
+Wiring: `MangaRepository` gained the `manga3asq` parameter, the source is first in the default registry and in
+`MANGA_SOURCE_IDS`, Arabic results are merged **first** in `browse()` (grid) and in the Manga-chip search
+(`searchIndonesia` / `searchIndonesiaPaged`), `MangaSourceUi` maps `3s` → label/credit strings, `SourceStatus` knows the
+name, `sources.json` ships `"3s": true`, and `3asq.online` is in the host table + `docs/legal/privacy.md`.
+
 ## 3. Arabic UI
 
 `app/src/main/res/values-ar/` mirrors the upstream split resources one file per upstream file, same names, same order,
@@ -104,10 +127,10 @@ KEYSTORE_PATH=… KEYSTORE_PASSWORD=… KEY_ALIAS=… ./gradlew :app:assembleRel
    (`AnimeApiService`). To make home fully Arabic, point `HomeViewModel` rails at `anime3rbBrowse/Latest` (or at
    `/api/v1/home` rails: أنميات الموسم، الأعلى تقييمًا، أعمال كلاسيكية، آخر الأنميات المضافة). Explore/search/streams are
    already Arabic.
-2. **Arabic manga source.** Manga still uses the Indonesian/English sources (Shinigami, Komiku, WEBTOON, KakaManga,
-   MangaPark, Rawkuma). `3asq.online` runs the well-known Madara WordPress theme and is the natural first Arabic manga
-   source (`/wp-admin/admin-ajax.php` + `wp-manga` post type) — implement it against the `MangaSource` interface with
-   id `3s`.
+2. **Arabic manga is in (3asq), but the Manga tab is still mixed.** Shingami/Komiku/WEBTOON/KakaManga/MangaPark/Rawkuma
+   still fill the grid after the Arabic hits; set those to `false` in `sources.json` once 3asq covers your catalogue
+   (`"3s"` alone is enough for search + browse). A second Arabic source (e.g. another Madara install) is a copy of
+   `Manga3asqSource` with a new id and host.
 3. **Brand assets.** `docs/brand/*`, launcher mipmaps and screenshots are upstream's. Generate your own icon/screens.
 4. **Donation card.** `TRAKTEER_URL` in `ui/legal/ThirdPartyHosts.kt` now points at this repo; put your own support
    link there or hide the card.

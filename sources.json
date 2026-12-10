@@ -1,18 +1,47 @@
 {
   "schema": 1,
   "sources": {
-    "a3": { "enabled": true },
-    "od": { "enabled": false },
-    "kr": { "enabled": false },
-    "ak": { "enabled": false },
-    "rj": { "enabled": false },
-    "sh": { "enabled": true },
-    "km": { "enabled": true },
-    "wt": { "enabled": true },
-    "kk": { "enabled": true },
-    "mp": { "enabled": true },
-    "rk": { "enabled": true },
-    "nv": { "enabled": true },
-    "nb": { "enabled": true }
+    "3s": {
+      "enabled": true
+    },
+    "a3": {
+      "enabled": true
+    },
+    "od": {
+      "enabled": false
+    },
+    "kr": {
+      "enabled": false
+    },
+    "ak": {
+      "enabled": false
+    },
+    "rj": {
+      "enabled": false
+    },
+    "sh": {
+      "enabled": true
+    },
+    "km": {
+      "enabled": true
+    },
+    "wt": {
+      "enabled": true
+    },
+    "kk": {
+      "enabled": true
+    },
+    "mp": {
+      "enabled": true
+    },
+    "rk": {
+      "enabled": true
+    },
+    "nv": {
+      "enabled": true
+    },
+    "nb": {
+      "enabled": true
+    }
   }
 }

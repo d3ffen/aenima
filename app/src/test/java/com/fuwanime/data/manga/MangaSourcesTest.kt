@@ -14,8 +14,8 @@ internal fun testSources(enabled: (String) -> Boolean = { true }): MangaSources 
     val client = OkHttpClient()
     return MangaSources(
         listOf(
-            ShinigamiSource(ShinigamiApi.create(client)), KomikuSource(client), WebtoonSource(client),
-            KakaMangaSource(client), MangaParkSource(client), RawkumaSource(client),
+            Manga3asqSource(client), ShinigamiSource(ShinigamiApi.create(client)), KomikuSource(client),
+            WebtoonSource(client), KakaMangaSource(client), MangaParkSource(client), RawkumaSource(client),
         ),
         enabled,
     )
@@ -25,15 +25,15 @@ class MangaSourcesTest {
     @Test fun idsAreUniqueAndMatchTheLegacyPrefixes() {
         val ids = testSources().all.map { it.id }
         assertEquals(ids.distinct(), ids)
-        assertEquals(listOf(SH_PREFIX, KM_PREFIX, WT_PREFIX, KK_PREFIX, MP_PREFIX, RK_PREFIX), ids.map { "$it:" })
+        assertEquals(listOf(ASQ_PREFIX, SH_PREFIX, KM_PREFIX, WT_PREFIX, KK_PREFIX, MP_PREFIX, RK_PREFIX), ids.map { "$it:" })
         assertEquals(MANGA_SOURCE_IDS, ids)
     }
 
     @Test fun rankFollowsRegistryOrderAndMatchesSourceRank() {
         val s = testSources()
-        val ranks = listOf("sh:1", "km:1", "wt:1", "kk:1", "mp:1", "rk:1").map(s::rank)
-        assertEquals(listOf(0, 1, 2, 3, 4, 5), ranks)
-        listOf("sh:1", "km:1", "wt:1", "kk:1", "mp:1", "rk:1", "zz:1").forEach { assertEquals(s.rank(it), sourceRank(it)) }
+        val ranks = listOf("3s:1", "sh:1", "km:1", "wt:1", "kk:1", "mp:1", "rk:1").map(s::rank)
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), ranks)
+        listOf("3s:1", "sh:1", "km:1", "wt:1", "kk:1", "mp:1", "rk:1", "zz:1").forEach { assertEquals(s.rank(it), sourceRank(it)) }
         assertTrue(s.rank("rk:1") < s.rank("zz:1"))
     }
 
@@ -51,7 +51,7 @@ class MangaSourcesTest {
     @Test fun aDisabledSourceIsNotListedButStillResolves() {
         val s = testSources(enabled = { it != "km" })
         assertFalse(s.list.any { it.id == "km" })
-        assertEquals(5, s.list.size)
+        assertEquals(6, s.list.size)
         assertNotNull(s.forId("km:slug"))
         assertFalse(s.isEnabled("km"))
         assertTrue(s.isEnabled("sh"))

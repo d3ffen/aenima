@@ -8,6 +8,7 @@ private class SourceUi(val label: String, @StringRes val credit: Int, @StringRes
 
 // Keyed by registry id; adding a source adds one row here.
 private val SOURCE_UI = mapOf(
+    "3s" to SourceUi("3asq", R.string.manga_credit_3asq, R.string.manga_reader_source_3asq),
     "sh" to SourceUi("Shinigami", R.string.manga_credit_shinigami, R.string.manga_reader_source_shinigami),
     "km" to SourceUi("Komiku", R.string.manga_credit_komiku, R.string.manga_reader_source_komiku),
     "wt" to SourceUi("WEBTOON", R.string.manga_credit_webtoon, R.string.manga_reader_source_webtoon),

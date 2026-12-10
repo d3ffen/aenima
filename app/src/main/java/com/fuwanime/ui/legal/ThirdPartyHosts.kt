@@ -20,7 +20,7 @@ val THIRD_PARTY_HOSTS: List<HostGroup> = listOf(
     HostGroup(
         R.string.legal_hosts_manga,
         listOf(
-            "shinigami.io", "shngm.io", "shngm.id", "shinigami.gg", "komiku.org", "komiku.to", "rawkuma.net", "webtoons.com",
+            "3asq.online", "shinigami.io", "shngm.io", "shngm.id", "shinigami.gg", "komiku.org", "komiku.to", "rawkuma.net", "webtoons.com",
             "katamanga.com", "kakamanga.com", "natomanga.com", "nelomanga.com", "mangapark.cc", "ranahnovel.com",
         ),
     ),

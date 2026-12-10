@@ -8,6 +8,7 @@ data class SourceStatusRow(val id: String, val name: String, val state: SourceSt
 
 /** Brand names are not translated; an unknown id shows as itself. */
 internal fun mangaSourceName(id: String): String = when (id) {
+    "3s" -> "3asq"
     "sh" -> "Shinigami"
     "km" -> "Komiku"
     "wt" -> "Webtoon"

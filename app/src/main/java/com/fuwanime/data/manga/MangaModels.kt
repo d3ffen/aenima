@@ -165,7 +165,7 @@ fun languageGroup(language: String): ChapterLang = when (language.lowercase()) {
 }
 
 /** Registry order, which is rank and merge order: Shinigami, Komiku, Webtoon, KakaManga, MangaPark, Rawkuma. */
-internal val MANGA_SOURCE_IDS = listOf("sh", "km", "wt", "kk", "mp", "rk")
+internal val MANGA_SOURCE_IDS = listOf("3s", "sh", "km", "wt", "kk", "mp", "rk")
 
 /** Position of the owning source in [MANGA_SOURCE_IDS] (lower wins when several have the same chapter); unknown last. */
 fun sourceRank(chapterId: String): Int =

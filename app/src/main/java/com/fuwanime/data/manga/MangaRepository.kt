@@ -44,6 +44,8 @@ internal fun shouldUseRawkuma(query: String, type: MangaType?, hasGenreFilter: B
 class MangaRepository(
     private val appLanguage: () -> String,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Arabic source (3asq); ids starting with "3s:". First in rank order in this fork. */
+    manga3asq: Manga3asqSource? = null,
     /** Indonesian source; ids starting with "sh:" are routed there. */
     shinigami: ShinigamiSource? = null,
     /** Indonesian source (large archive of older titles); ids starting with "km:". */
@@ -57,7 +59,7 @@ class MangaRepository(
     /** Raw Japanese manga source; ids start with "rk:". */
     rawkuma: RawkumaSource? = null,
     /** Routing and merge registry; defaults to the typed sources above in rank order. */
-    private val sources: MangaSources = MangaSources(listOfNotNull(shinigami, komiku, webtoon, kakaManga, mangaPark, rawkuma)),
+    private val sources: MangaSources = MangaSources(listOfNotNull(manga3asq, shinigami, komiku, webtoon, kakaManga, mangaPark, rawkuma)),
     /** "Konten dewasa" setting: explicit genres stay out of the genre sheet while it is off. */
     private val mature: suspend () -> Boolean = { false },
     /** The manga HTTP cache; emptied by user refresh and retry so they reach the network. */
@@ -72,6 +74,7 @@ class MangaRepository(
     private val isOnline: () -> Boolean = { true },
 ) {
     // The typed sources below read as null while the maintainers' kill switch has a source off, so browse and search skip it.
+    private val manga3asqSrc = manga3asq
     private val shinigamiSrc = shinigami
     private val komikuSrc = komiku
     private val webtoonSrc = webtoon
@@ -79,6 +82,7 @@ class MangaRepository(
     private val mangaParkSrc = mangaPark
     private val rawkumaSrc = rawkuma
     private fun <T : MangaSource> T?.ifOn(): T? = this?.takeIf { sources.isEnabled(it.id) }
+    private val manga3asq: Manga3asqSource? get() = manga3asqSrc.ifOn()
     private val shinigami: ShinigamiSource? get() = shinigamiSrc.ifOn()
     private val komiku: KomikuSource? get() = komikuSrc.ifOn()
     private val webtoon: WebtoonSource? get() = webtoonSrc.ifOn()
@@ -116,10 +120,11 @@ class MangaRepository(
         val useRawkuma = shouldUseRawkuma(q, type, tagIds.isNotEmpty())
         if (q.isNotBlank()) {
             val items = coroutineScope {
+                val arabic = async { searchArabic(q) }
                 val english = async { searchEnglish(q) }
                 val raw = async { if (useRawkuma) searchRawkuma(q) else emptyList() }
-                // English stays first: when both sources have a title, keep its translated entry in the grid.
-                dedupeByTitle(english.await() + raw.await())
+                // Arabic first in this fork: when two sources have a title, the Arabic entry is the one kept.
+                dedupeByTitle(arabic.await() + english.await() + raw.await())
             }
             return MangaPage(visible(items), items.size, 0)
         }
@@ -127,9 +132,10 @@ class MangaRepository(
         val pageNum = (offset / PAGE_SIZE).coerceAtLeast(0) + 1
         // Rawkuma joins only the explicit Manga chip; its listing carries no genres to filter by.
         val items = coroutineScope {
+            val arabic = async { browseArabic(pageNum, order) }
             val english = async { browseEnglish(pageNum, order) }
             val raw = async { if (useRawkuma) browseRawkuma(pageNum) else emptyList() }
-            dedupeByTitle(english.await() + raw.await())
+            dedupeByTitle(arabic.await() + english.await() + raw.await())
         }
         val total = if (items.size >= PAGE_SIZE / 2) offset + items.size + PAGE_SIZE else offset + items.size
         return MangaPage(visible(items), total, offset)
@@ -145,6 +151,22 @@ class MangaRepository(
 
     private suspend fun browseRawkuma(page: Int): List<Manga> = try {
         withTimeoutOrNull(RAWKUMA_TIMEOUT_MS) { rawkuma?.browse(page)?.items.orEmpty() }.orEmpty()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    private suspend fun searchArabic(query: String): List<Manga> = try {
+        withTimeoutOrNull(AR_TIMEOUT_MS) { manga3asq?.search(query).orEmpty() }.orEmpty()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    private suspend fun browseArabic(page: Int, order: MangaOrder): List<Manga> = try {
+        withTimeoutOrNull(AR_TIMEOUT_MS) { manga3asq?.browse(order, page)?.items.orEmpty() }.orEmpty()
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -172,23 +194,25 @@ class MangaRepository(
     suspend fun searchIndonesia(query: String): List<Manga> = coroutineScope {
         suspend fun <T> quiet(block: suspend () -> List<T>): List<T> =
             runSuspendCatching { withTimeoutOrNull(ID_TIMEOUT_MS) { block() } }.getOrNull().orEmpty()
+        val arabicHits = async { quiet { manga3asq?.search(query).orEmpty() } }
         val shinigamiHits = async { quiet { shinigami?.browse(null, query)?.items.orEmpty() } }
         val komikuHits = async { quiet { komiku?.search(query).orEmpty() } }
         val webtoonHits = async { quiet { webtoon?.search(query).orEmpty() } }
-        shinigamiHits.await() + komikuHits.await() + webtoonHits.await()
+        arabicHits.await() + shinigamiHits.await() + komikuHits.await() + webtoonHits.await()
     }.let { visible(it) }
 
     /** Paged Indonesian search (Shinigami supports pages); Komiku/Webtoon included on page 1. */
     suspend fun searchIndonesiaPaged(query: String, page: Int = 1): MangaPage = coroutineScope {
         suspend fun <T> quiet(block: suspend () -> List<T>): List<T> =
             runSuspendCatching { withTimeoutOrNull(ID_TIMEOUT_MS) { block() } }.getOrNull().orEmpty()
+        val arabicHits = async { if (page == 1) quiet { manga3asq?.search(query).orEmpty() } else emptyList() }
         val shinigamiPage = async {
             runSuspendCatching { withTimeoutOrNull(ID_TIMEOUT_MS) { shinigami?.browse(null, query, page) } }.getOrNull()
         }
         val komikuHits = async { if (page == 1) quiet { komiku?.search(query).orEmpty() } else emptyList() }
         val webtoonHits = async { if (page == 1) quiet { webtoon?.search(query).orEmpty() } else emptyList() }
         val sh = shinigamiPage.await()
-        val items = (sh?.items.orEmpty() + komikuHits.await() + webtoonHits.await()).distinctBy { it.id }
+        val items = (arabicHits.await() + sh?.items.orEmpty() + komikuHits.await() + webtoonHits.await()).distinctBy { it.id }
         val shTotal = sh?.total ?: 0
         val shHasMore = sh != null && sh.items.isNotEmpty() && page * PAGE_SIZE < shTotal
         val total = when {
@@ -444,6 +468,8 @@ class MangaRepository(
         const val EN_TIMEOUT_MS = 20_000L
         /** Cloudflare sometimes stalls Rawkuma; never hold the other sources' results for it. */
         const val RAWKUMA_TIMEOUT_MS = 12_000L
+        /** 3asq is a WordPress site: browsing is two requests, search one; keep it from delaying the other sources. */
+        const val AR_TIMEOUT_MS = 15_000L
         const val RELEASES_TTL_MS = 30 * 60_000L
     }
 }

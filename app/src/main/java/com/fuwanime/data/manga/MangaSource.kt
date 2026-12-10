@@ -7,7 +7,7 @@ import okhttp3.HttpUrl
 
 /** One manga source. The repository routes by id prefix ("$id:") and merges across sources in registry order. */
 interface MangaSource {
-    /** "sh" | "km" | "wt" | "kk" | "mp" | "rk". Stored chapter ids, history and downloads carry this prefix, so it never changes. */
+    /** "3s" | "sh" | "km" | "wt" | "kk" | "mp" | "rk". Stored chapter ids, history and downloads carry this prefix, so it never changes. */
     val id: String
 
     /** Domains the source contacts (shown in the privacy table, tested against it). */

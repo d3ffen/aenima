@@ -60,7 +60,9 @@
     <string name="manga_library_progress">%1$s · ص. %2$d/%3$d</string>
     <string name="manga_restore_summary">مانجا: %1$d مفضلة، %2$d سجل قراءة.</string>
     <string name="manga_home_popular_id">شائع في إندونيسيا</string>
+    <string name="manga_credit_3asq">المصدر: 3asq (العاشق)</string>
     <string name="manga_credit_shinigami">البيانات &amp; الصور من Shinigami</string>
+    <string name="manga_reader_source_3asq">3asq</string>
     <string name="manga_reader_source_shinigami">المصدر: Shinigami</string>
     <string name="manga_home_komiku">كلاسيكي &amp; مكتمل بالكامل</string>
     <string name="manga_settings_mature">محتوى للبالغين</string>

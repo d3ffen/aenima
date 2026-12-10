@@ -1,6 +1,7 @@
 package com.fuwanime
 
 import com.fuwanime.data.manga.KomikuSource
+import com.fuwanime.data.manga.Manga3asqSource
 import com.fuwanime.data.manga.KakaMangaSource
 import com.fuwanime.data.manga.MangaParkSource
 import com.fuwanime.data.manga.RawkumaSource
@@ -243,6 +244,7 @@ class AppContainer(private val app: Application) {
             profile = { profileRepository.observe().first().let { it.name to it.equippedBorder } }, scope = appScope,
         )
     }
+    private val manga3asq by lazy { Manga3asqSource(mangaHttpClient, remoteHost("3s")) }
     private val shinigami by lazy { ShinigamiSource(ShinigamiApi.create(mangaHttpClient), remoteHost("sh")) }
     private val komiku by lazy { KomikuSource(mangaHttpClient, remoteHost("km")) }
     private val webtoon by lazy { WebtoonSource(mangaHttpClient) }
@@ -251,11 +253,12 @@ class AppContainer(private val app: Application) {
     private val rawkuma by lazy { RawkumaSource(mangaHttpClient, mature = { !settingsStore.hideMature.first() }, remoteHost = remoteHost("rk")) }
 
     /** The manga source registry, built once. Order is rank order and merge order (sh, km, wt, kk, mp, rk). */
-    val mangaSources by lazy { MangaSources(listOf(shinigami, komiku, webtoon, kakaManga, mangaPark, rawkuma), enabled = ::remoteEnabled) }
+    val mangaSources by lazy { MangaSources(listOf(manga3asq, shinigami, komiku, webtoon, kakaManga, mangaPark, rawkuma), enabled = ::remoteEnabled) }
 
     val mangaRepository by lazy {
         MangaRepository(
             appLanguage = { app.resources.configuration.locales[0].language },
+            manga3asq = manga3asq,
             shinigami = shinigami,
             komiku = komiku,
             webtoon = webtoon,
