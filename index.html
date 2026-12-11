@@ -32,9 +32,9 @@
     font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
     line-height:1.75;
     -webkit-font-smoothing:antialiased;
-    overflow-x:hidden;
+    overflow-x:clip;
   }
-  .glow{position:fixed;inset:auto -20% -30% -20%;height:56vh;background:radial-gradient(60% 60% at 50% 50%, rgba(139,92,246,.22), transparent 70%);filter:blur(20px);pointer-events:none;z-index:0}
+  .glow{position:fixed;left:0;right:0;bottom:0;height:56vh;background:radial-gradient(60% 60% at 50% 100%, rgba(139,92,246,.22), transparent 72%);filter:blur(16px);pointer-events:none;z-index:0}
   .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:26px 20px 90px}
   a{color:var(--accent);text-decoration:none}
   /* ---------- top bar ---------- */
@@ -236,6 +236,13 @@
     </div>
   </footer>
 </div>
-<script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+<script>
+  // Chrome restores the last scroll position (and can land on an anchor); a landing page must open at the top.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  scrollTo(0, 0);
+  addEventListener('load', function () { scrollTo(0, 0); });
+  addEventListener('pageshow', function () { scrollTo(0, 0); });
+  document.getElementById('y').textContent = new Date().getFullYear();
+</script>
 </body>
 </html>
