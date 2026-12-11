@@ -155,10 +155,12 @@ fun mangaGenresFromAllSources(): List<String> = dedupeGenreNames(
     ),
 )
 
-enum class ChapterLang { ID, EN, RAW }
+enum class ChapterLang { AR, ID, EN, RAW }
 
 /** Raw = untranslated uploads (Japanese, Korean, Chinese); everything else that is not Indonesian counts as English. */
 fun languageGroup(language: String): ChapterLang = when (language.lowercase()) {
+    // Arabic releases are the point of this fork: they get their own group instead of falling into EN.
+    "ar" -> ChapterLang.AR
     "id" -> ChapterLang.ID
     "ja", "ko", "zh", "zh-hk" -> ChapterLang.RAW
     else -> ChapterLang.EN
@@ -179,8 +181,11 @@ fun availableLanguages(chapters: List<MangaChapter>): List<ChapterLang> {
 }
 
 fun defaultLanguage(available: List<ChapterLang>, appLanguage: String): ChapterLang? = when {
+    // Arabic first whenever the app language is Arabic (the fork's default), then the matching language.
+    appLanguage == "ar" && ChapterLang.AR in available -> ChapterLang.AR
     // Older Android reports Indonesian as the legacy code "in".
     (appLanguage == "id" || appLanguage == "in") && ChapterLang.ID in available -> ChapterLang.ID
+    ChapterLang.AR in available -> ChapterLang.AR
     ChapterLang.EN in available -> ChapterLang.EN
     else -> available.firstOrNull()
 }

@@ -84,6 +84,7 @@
     <string name="manga_info_source">Source</string>
     <string name="manga_info_updated">Updated</string>
     <string name="manga_reader_pick">Choose chapter</string>
+    <string name="manga_lang_ar">Arabic</string>
     <string name="manga_lang_id">Indonesian</string>
     <string name="manga_lang_en">English</string>
     <string name="manga_lang_raw">Raw</string>

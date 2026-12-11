@@ -83,6 +83,7 @@
     <string name="manga_info_source">المصدر</string>
     <string name="manga_info_updated">آخر تحديث</string>
     <string name="manga_reader_pick">اختر فصلا</string>
+    <string name="manga_lang_ar">عربي</string>
     <string name="manga_lang_id">الإندونيسية</string>
     <string name="manga_lang_en">الإنجليزية</string>
     <string name="manga_lang_raw">Raw</string>

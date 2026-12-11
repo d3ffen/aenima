@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">FuwaArab</string>
-    <string name="wordmark_brand" translatable="false">Fuwa</string>
-    <string name="wordmark_suffix" translatable="false">Arab</string>
+    <string name="app_name" translatable="false">aenima</string>
+    <string name="wordmark_brand" translatable="false">Æ</string>
+    <string name="wordmark_suffix" translatable="false">nima</string>
 </resources>

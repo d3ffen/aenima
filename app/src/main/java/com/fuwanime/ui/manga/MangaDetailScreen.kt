@@ -233,7 +233,9 @@ class MangaDetailViewModel(
                     repo.mergedChaptersFlow(manga).collect { p ->
                         // The stored list shows first; a live partial smaller than it must not make the screen shrink.
                         val shown = remote.value.chapters?.size ?: 0
-                        if (p.complete || (p.chapters.isNotEmpty() && p.chapters.size >= shown)) remote.value = remote.value.copy(chapters = p.chapters)
+                        val merged = capMergedChapters(p.chapters)
+                        android.util.Log.d("FuwaPerf", "merge chapters=${p.chapters.size} capped=${merged.size} complete=${p.complete} langs=${p.chapters.groupingBy { it.language }.eachCount()}")
+                        if (p.complete || (p.chapters.isNotEmpty() && merged.size >= shown)) remote.value = remote.value.copy(chapters = merged)
                     }
                 }
             } catch (e: CancellationException) {
@@ -601,7 +603,24 @@ private fun MangaDetailSkeleton() {
     }
 }
 
-private val LANG_LABELS = mapOf(ChapterLang.ID to R.string.manga_lang_id, ChapterLang.EN to R.string.manga_lang_en, ChapterLang.RAW to R.string.manga_lang_raw)
+/**
+ * The merge can return thousands of chapters (One Piece: 2290 across ar/id/en). Holding that list on the detail
+ * screen grew the process to ~3.6 GB until the system killed it (exit reason LOW_MEMORY), while a few hundred stayed
+ * at 250-350 MB. Arabic chapters are kept first — they are what this fork is for — then the rest fills the budget.
+ */
+internal fun capMergedChapters(
+    chapters: List<MangaChapter>,
+    max: Int = MAX_MERGED_CHAPTERS,
+): List<MangaChapter> {
+    if (chapters.size <= max) return chapters
+    val (arabic, others) = chapters.partition { languageGroup(it.language) == ChapterLang.AR }
+    return if (arabic.size >= max) arabic.take(max) else arabic + others.take(max - arabic.size)
+}
+
+/** See [capMergedChapters]; measured on a Xiaomi 2107113SG with One Piece (2290 merged chapters). */
+internal const val MAX_MERGED_CHAPTERS = 400
+
+private val LANG_LABELS = mapOf(ChapterLang.AR to R.string.manga_lang_ar, ChapterLang.ID to R.string.manga_lang_id, ChapterLang.EN to R.string.manga_lang_en, ChapterLang.RAW to R.string.manga_lang_raw)
 
 /** "Ch. 12", or the chapter title for a oneshot without a number. */
 @Composable
@@ -854,8 +873,12 @@ private fun DownloadMark(d: MangaDownloadEntity) {
     }
 }
 
-/** Index ranges of [size] chapters for the range chips; empty when everything fits on one page. */
-fun chapterRanges(chapters: List<MangaChapter>, size: Int = 100): List<IntRange> =
+/**
+ * Index ranges of [size] chapters for the range chips; empty when everything fits on one page.
+ * 50, not 100: a long series (One Piece: 575 chapters) rendered as two 100-chapter grids pushed the process to ~4 GB
+ * of native memory and the system killed it, so the visible grid stays at 50 rows and the chips page through the rest.
+ */
+fun chapterRanges(chapters: List<MangaChapter>, size: Int = 50): List<IntRange> =
     if (chapters.size <= size) emptyList() else chapters.indices.chunked(size).map { it.first()..it.last() }
 
 /** "1–100" from the chapter numbers at both ends of [range] (oneshots without a number fall back to their position). */

@@ -83,6 +83,7 @@
     <string name="manga_info_source">Sumber</string>
     <string name="manga_info_updated">Diperbarui</string>
     <string name="manga_reader_pick">Pilih chapter</string>
+    <string name="manga_lang_ar">Arab</string>
     <string name="manga_lang_id">Indonesia</string>
     <string name="manga_lang_en">Inggris</string>
     <string name="manga_lang_raw">Raw</string>

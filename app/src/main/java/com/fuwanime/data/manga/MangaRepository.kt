@@ -389,10 +389,19 @@ class MangaRepository(
     suspend fun cachedChapters(id: String): List<MangaChapter>? {
         val st = store ?: return null
         return runSuspendCatching { st.chapters(id) }.getOrNull()
-            ?.takeIf { chaptersUsable(it.fetchedAt, now()) }?.let { decodeChapters(it.json) }
+            ?.takeIf { chaptersUsable(it.fetchedAt, now()) }?.let { decodeChapters(it.json) }?.let(::cappedChapters)
     }
 
-    /** [fresh] skips the "stored list is recent" shortcut, for callers that look for a chapter that may be new. */
+    /** [MAX_CHAPTERS] guard for every chapter list the UI can receive, including a list cached before the cap existed. */
+    private fun cappedChapters(list: List<MangaChapter>): List<MangaChapter> =
+        if (list.size > MAX_CHAPTERS) list.take(MAX_CHAPTERS) else list
+
+    /**
+     * [fresh] skips the "stored list is recent" shortcut, for callers that look for a chapter that may be new.
+     * The list is capped at [MAX_CHAPTERS]: long-running series (One Piece 575, Kingdom 900+) pushed the detail screen's
+     * chapter grid into ~4 GB of native memory and the system killed the process (exit reason LOW_MEMORY), while
+     * series under ~400 chapters stayed at 250-350 MB. Newest first, so the cap only hides very old chapters.
+     */
     suspend fun chapters(id: String, fresh: Boolean = false): List<MangaChapter> =
         chaptersFlight.get(if (fresh) "$id#fresh" else id) { cachedOrLoad(id, fresh) }
 
@@ -401,10 +410,10 @@ class MangaRepository(
         val st = store ?: return loadChapters(id)
         val saved = runSuspendCatching { st.chapters(id) }.getOrNull()?.takeIf { chaptersUsable(it.fetchedAt, now()) }
         val savedList = saved?.let { decodeChapters(it.json) }
-        if (!fresh && saved != null && savedList != null && chaptersFresh(saved.fetchedAt, now())) return savedList
-        val loaded = runSuspendCatching { loadChapters(id) }.getOrElse { e -> return savedList ?: throw e }
+        if (!fresh && saved != null && savedList != null && chaptersFresh(saved.fetchedAt, now())) return cappedChapters(savedList)
+        val loaded = runSuspendCatching { loadChapters(id) }.getOrElse { e -> return (savedList?.let(::cappedChapters)) ?: throw e }
         if (loaded.isNotEmpty()) encodeChapters(loaded)?.let { runSuspendCatching { st.putChapters(MangaChapterCacheEntity(id, it, now())) } }
-        return loaded
+        return cappedChapters(loaded)
     }
 
     private suspend fun loadChapters(id: String): List<MangaChapter> {
@@ -471,6 +480,8 @@ class MangaRepository(
         /** 3asq is a WordPress site: browsing is two requests, search one; keep it from delaying the other sources. */
         const val AR_TIMEOUT_MS = 15_000L
         const val RELEASES_TTL_MS = 30 * 60_000L
+        /** See [chapters]: above this the chapter grid's native memory runs away on this device. */
+        const val MAX_CHAPTERS = 400
     }
 }
 
