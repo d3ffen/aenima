@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ænima — أنمي ومانغا بالعربية</title>
+<meta name="description" content="Ænima تطبيق أندرويد لمشاهدة الأنمي وقراءة المانغا بالعربية: مصادر عربية أولاً، بلا إعلانات، مع ترجمة القصة والقوائم بالعربية." />
+<meta name="theme-color" content="#08060B" />
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="assets/icon.svg" />
+<meta property="og:title" content="Ænima — أنمي ومانغا بالعربية" />
+<meta property="og:description" content="مصادر عربية أولاً · بلا إعلانات · واجهة عربية كاملة" />
+<meta property="og:image" content="assets/icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#08060B; --bg2:#0F0B16; --ink:#F4F1FA; --muted:#A79FBA;
+    --accent:#D4BBFF; --accent2:#8B5CF6; --pink:#FFB0C9; --line:#221A2E;
+    --card:rgba(255,255,255,.04); --card-brd:rgba(255,255,255,.09);
+    --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 620px at 82% -8%, rgba(139,92,246,.30), transparent 62%),
+      radial-gradient(860px 560px at 8% 12%, rgba(255,176,201,.16), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .glow{position:fixed;inset:auto -20% -30% -20%;height:56vh;background:radial-gradient(60% 60% at 50% 50%, rgba(139,92,246,.22), transparent 70%);filter:blur(20px);pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:26px 20px 90px}
+  a{color:var(--accent);text-decoration:none}
+  /* ---------- top bar ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 4px 26px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand img{width:44px;height:44px;border-radius:13px;box-shadow:0 10px 30px rgba(139,92,246,.35)}
+  .brand b{font-size:22px;font-weight:900;letter-spacing:-.5px}
+  .brand b i{font-style:normal;color:var(--accent)}
+  .nav{display:flex;gap:18px;font-size:14px;color:var(--muted)}
+  .nav a{color:var(--muted)}
+  .nav a:hover{color:var(--ink)}
+  /* ---------- hero ---------- */
+  .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center;padding:18px 0 10px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--accent);
+    background:rgba(212,187,255,.10);border:1px solid rgba(212,187,255,.22);border-radius:999px;padding:6px 14px}
+  .kicker span{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  h1{font-size:clamp(38px,6.2vw,68px);line-height:1.08;margin:18px 0 12px;font-weight:900;letter-spacing:-1.6px}
+  h1 em{font-style:normal;background:linear-gradient(95deg,var(--accent),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:clamp(16px,2.2vw,19px);color:var(--muted);max-width:52ch;margin:0 0 26px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:15px 26px;border-radius:16px;font-weight:800;font-size:16px;
+    border:1px solid transparent;transition:transform .15s ease, box-shadow .2s ease, background .2s ease}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn-main{background:linear-gradient(100deg,var(--accent),#B79BFF);color:#150E22;box-shadow:0 16px 40px rgba(139,92,246,.38)}
+  .btn-main:hover{box-shadow:0 20px 54px rgba(139,92,246,.52)}
+  .btn-ghost{background:var(--card);border-color:var(--card-brd);color:var(--ink)}
+  .btn-ghost:hover{background:rgba(255,255,255,.07)}
+  .meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;font-size:13px;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:700}
+  /* ---------- icon showcase ---------- */
+  .showcase{display:flex;justify-content:center}
+  .icon-big{width:min(330px,72vw);filter:drop-shadow(0 40px 90px rgba(139,92,246,.45));animation:float 7s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(-8px)}50%{transform:translateY(10px)}}
+  /* ---------- sections ---------- */
+  section{padding:52px 0 6px}
+  .sec-title{display:flex;align-items:center;gap:12px;font-size:clamp(22px,3.4vw,30px);font-weight:900;margin:0 0 6px}
+  .sec-title:before{content:"";width:5px;height:26px;border-radius:4px;background:linear-gradient(var(--accent),var(--pink))}
+  .sec-sub{color:var(--muted);margin:0 0 26px;font-size:15px}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{background:var(--card);border:1px solid var(--card-brd);border-radius:var(--radius);padding:22px;transition:border-color .2s ease, transform .2s ease}
+  .card:hover{border-color:rgba(212,187,255,.35);transform:translateY(-3px)}
+  .card h3{margin:0 0 8px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:10px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(212,187,255,.12);border:1px solid rgba(212,187,255,.22);font-size:17px}
+  /* ---------- shots ---------- */
+  .shots{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .shot{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--card-brd);
+    border-radius:26px;padding:10px;overflow:hidden}
+  .shot img{width:100%;border-radius:18px;display:block}
+  .shot figcaption{text-align:center;font-size:13px;color:var(--muted);padding:10px 0 4px}
+  /* ---------- steps ---------- */
+  .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));counter-reset:s}
+  .step{background:var(--card);border:1px solid var(--card-brd);border-radius:18px;padding:20px 20px 20px 20px;position:relative}
+  .step:before{counter-increment:s;content:counter(s);position:absolute;top:-14px;inset-inline-start:18px;width:30px;height:30px;border-radius:10px;
+    display:grid;place-items:center;font-weight:900;font-size:15px;color:#150E22;background:linear-gradient(120deg,var(--accent),var(--pink))}
+  .step h4{margin:6px 0 6px;font-size:16px;font-weight:800}
+  .step p{margin:0;color:var(--muted);font-size:14px}
+  /* ---------- download panel ---------- */
+  .panel{margin-top:22px;border-radius:26px;padding:1px;background:linear-gradient(120deg,rgba(212,187,255,.5),rgba(255,176,201,.35),transparent 70%)}
+  .panel-in{background:linear-gradient(180deg,#0D0912,#0A0710);border-radius:25px;padding:26px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+  .panel-in h3{margin:0 0 6px;font-size:20px;font-weight:900}
+  .panel-in p{margin:0;color:var(--muted);font-size:14px}
+  .checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{font-size:12.5px;color:var(--accent);background:rgba(212,187,255,.10);border:1px solid rgba(212,187,255,.2);border-radius:999px;padding:4px 12px}
+  /* ---------- note + footer ---------- */
+  .note{margin-top:34px;border-inline-start:3px solid var(--accent);background:rgba(212,187,255,.06);border-radius:0 16px 16px 0;padding:16px 18px;color:var(--muted);font-size:14px}
+  footer{margin-top:56px;border-top:1px solid var(--line);padding-top:22px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;color:var(--muted);font-size:13px}
+  footer .a{display:flex;gap:16px}
+  @media(max-width:860px){ .hero{grid-template-columns:1fr;gap:10px} .showcase{order:-1} .icon-big{width:min(210px,52vw)} }
+  @media (prefers-reduced-motion:reduce){ .icon-big{animation:none} }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <img src="assets/icon.svg" alt="Ænima" />
+      <b><i>Æ</i>nima</b>
+    </div>
+    <nav class="nav">
+      <a href="#features">المزايا</a>
+      <a href="#shots">الصور</a>
+      <a href="#install">التثبيت</a>
+      <a href="#download">تنزيل</a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <div>
+      <div class="kicker"><span></span> نسخة عربية · بلا إعلانات</div>
+      <h1>أنمي ومانغا<br />بالعربية <em>أولاً</em></h1>
+      <p class="lede">
+        Ænima تطبيق أندرويد خفيف يجمع مشاهدة الأنمي وقراءة المانغا في مكان واحد. المصادر عربية أولاً،
+        والقصة والأسماء والقوائم كلها بالعربية — وإن لم توجد ترجمة عربية لعنوان، يقول لك التطبيق ذلك بصراحة.
+      </p>
+      <div class="cta">
+        <a class="btn btn-main" href="aenima.apk" download>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+          تنزيل التطبيق
+        </a>
+        <a class="btn btn-ghost" href="#install">طريقة التثبيت</a>
+      </div>
+      <div class="meta">
+        <div>الإصدار <b>1.0.0-ar</b></div>
+        <div>الحجم <b>~40 م.ب</b></div>
+        <div>أندرويد <b>7.0 وأحدث</b></div>
+        <div>APK واحد لكل الأجهزة</div>
+      </div>
+    </div>
+    <div class="showcase">
+      <img class="icon-big" src="assets/icon.svg" alt="أيقونة Ænima" />
+    </div>
+  </header>
+
+  <section id="features">
+    <h2 class="sec-title">لماذا Ænima؟</h2>
+    <p class="sec-sub">بُني للعربية من الأساس، لا طبقة ترجمة فوق تطبيق أجنبي.</p>
+    <div class="grid">
+      <div class="card">
+        <h3><span class="ico">🎬</span> أنمي بترجمة عربية</h3>
+        <p>المصدر الأول أنمي عرب بجودات 1080p / 720p / 480p، مع قائمة الحلقات وأسمائها بالعربية.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">🗂️</span> أكثر من كتالوج عربي</h3>
+        <p>أنمي سلاير ككتالوج ثانٍ (مع الاستفادة من وصفه العربي)، ومانغا العاشق (3asq) للمانغا العربية.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">📖</span> القصة بالعربية</h3>
+        <p>حتى العناوين القادمة من كتالوجات أجنبية تُستبدل قصتها بوصف عربي، فلا تقرأ ملخصات إنجليزية.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">🌙</span> واجهة عربية RTL</h3>
+        <p>كل النصوص والقوائم والأزرار بالعربية، واتجاه الواجهة من اليمين إلى اليسار بشكل صحيح.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">⬇️</span> تحميل ومشاهدة دون اتصال</h3>
+        <p>حمّل الحلقات والفصول، تابع من حيث توقفت، واقرأ بدون إنترنت من ذاكرة الجهاز.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ico">🚫</span> بلا إعلانات</h3>
+        <p>لا إعلانات ولا نوافذ منبثقة، ولا تتبّع لما تشاهده.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="shots">
+    <h2 class="sec-title">من داخل التطبيق</h2>
+    <p class="sec-sub">واجهة عربية بالكامل، من الرئيسية إلى صفحة العنوان.</p>
+    <div class="shots">
+      <figure class="shot"><img src="assets/home.webp" alt="الشاشة الرئيسية" loading="lazy" /><figcaption>الرئيسية — Ænima</figcaption></figure>
+      <figure class="shot"><img src="assets/home-ar.webp" alt="الرئيسية بالعربية" loading="lazy" /><figcaption>واجهة عربية RTL</figcaption></figure>
+      <figure class="shot"><img src="assets/detail-ar.webp" alt="صفحة مانغا" loading="lazy" /><figcaption>صفحة عنوان مع المصادر</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2 class="sec-title">التثبيت في ثلاث خطوات</h2>
+    <p class="sec-sub">لا يحتاج التطبيق إلى حساب ولا إلى صلاحيات جذر.</p>
+    <div class="steps">
+      <div class="step"><h4>نزّل ملف APK</h4><p>اضغط زر التنزيل بالأعلى — ملف واحد يعمل على كل الأجهزة.</p></div>
+      <div class="step"><h4>اسمح بالتثبيت</h4><p>عند السؤال: «السماح بتثبيت التطبيقات من هذا المصدر» ثم متابعة.</p></div>
+      <div class="step"><h4>افتح واختر</h4><p>اختر أنمي أو مانغا — المصادر العربية جاهزة، والبقية بدائل.</p></div>
+    </div>
+    <div class="note">
+      <b>بصراحة:</b> ليست كل العناوين متوفرة بترجمة عربية. عندما لا يجد التطبيق مصدراً عربياً، ينتقل إلى مصدر بديل
+      ويعرض تنبيهاً بأن الترجمة العربية غير مؤكدة — بدل أن يتركك تكتشف ذلك في منتصف الحلقة.
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="panel">
+      <div class="panel-in">
+        <div>
+          <h3>جاهز للتجربة؟</h3>
+          <p>Ænima 1.0.0-ar · APK موقّع · أندرويد 7.0+</p>
+          <div class="checks">
+            <span class="chip">يعمل على كل الأجهزة</span>
+            <span class="chip">بلا إعلانات</span>
+            <span class="chip">واجهة عربية</span>
+          </div>
+        </div>
+        <a class="btn btn-main" href="aenima.apk" download>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+          تنزيل aenima.apk
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>© <span id="y">2026</span> Ænima · صُنع للعربية</div>
+    <div class="a">
+      <a href="#features">المزايا</a>
+      <a href="#install">التثبيت</a>
+      <a href="aenima.apk">التنزيل المباشر</a>
+    </div>
+  </footer>
+</div>
+<script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+</body>
+</html>
