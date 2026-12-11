@@ -86,6 +86,17 @@ class Anime3rbSource(
         return Anime3rbParse.titles(get("${base()}/api/v1/search?q=" + URLEncoder.encode(q, "UTF-8")))
     }
 
+    /**
+     * Arabic plot for a title we only know by name (legacy catalogue rows, Kuramanime/Otakudesu entries): one search
+     * on 3asq, matched on the name or its alternative names. Null when 3asq has no match or the hit has no Arabic text.
+     */
+    suspend fun synopsisFor(title: String): String? {
+        val q = title.trim()
+        if (q.isEmpty()) return null
+        val json = runCatching { get("${base()}/api/v1/search?q=" + URLEncoder.encode(q, "UTF-8")) }.getOrNull() ?: return null
+        return Anime3rbParse.synopsisFromSearch(json, q)
+    }
+
     suspend fun genres(): List<A3Genre> = Anime3rbParse.genres(get("${base()}/api/v1/genres"))
 
     suspend fun detail(animeId: String): Anime {
@@ -196,6 +207,30 @@ object Anime3rbParse {
 
     fun titles(json: String): List<Anime> =
         runCatching { JSONObject(json).optJSONArray("data")?.objects()?.mapNotNull { o -> toAnime(o) }.orEmpty() }.getOrDefault(emptyList())
+
+    /** True when the text already carries Arabic script (so a legacy English/Indonesian plot needs replacing). */
+    fun hasArabic(text: String): Boolean = text.any { it in '\u0600'..'\u06FF' || it in '\u0750'..'\u077F' }
+
+    private fun nameKey(value: String): String = value.lowercase().filter { it.isLetterOrDigit() }
+
+    /**
+     * The Arabic plot of the best match for [title] in a `/api/v1/search` payload: an exact normalised name (or
+     * alternative name) first, then a one-way prefix match ("one piece" -> "One Piece Film: Red" is NOT a match, but
+     * "naruto" -> "Naruto: Shippuuden" is only used when nothing exact exists). Null when no hit carries Arabic text.
+     */
+    fun synopsisFromSearch(json: String, title: String): String? {
+        val hits = runCatching { JSONObject(json).optJSONArray("data")?.objects().orEmpty() }.getOrDefault(emptyList())
+        val want = nameKey(title)
+        if (want.isBlank()) return null
+        fun names(o: JSONObject): List<String> = buildList {
+            add(o.str("name"))
+            o.optJSONArray("alternative_names")?.let { a -> (0 until a.length()).forEach { add(a.optString(it)) } }
+        }.map(::nameKey).filter { it.isNotBlank() }
+        val exact = hits.firstOrNull { names(it).any { n -> n == want } }
+        val prefix = hits.firstOrNull { names(it).any { n -> n.startsWith(want) || want.startsWith(n) } }
+        return (exact ?: prefix)?.let { h -> h.str("plot_summary").ifBlank { h.str("plot") } }
+            ?.takeIf { it.isNotBlank() && hasArabic(it) }
+    }
 
     fun genres(json: String): List<A3Genre> = runCatching {
         JSONObject(json).optJSONArray("data")?.objects()

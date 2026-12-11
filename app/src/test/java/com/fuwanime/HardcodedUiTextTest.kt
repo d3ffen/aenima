@@ -9,8 +9,8 @@ class HardcodedUiTextTest {
     private val ui = File(System.getProperty("user.dir"), "src/main/java/com/fuwanime/ui")
     private val literal = Regex("""\bText\("\p{L}""")
 
-    // The FuwaStream wordmark is a brand name, never translated.
-    private val allowed = listOf("""Text("Fuwa",""", """Text("Stream",""")
+    // The wordmark halves are string resources with translatable="false", so no entry is needed here.
+    private val allowed = emptyList<String>()
 
     @Test fun noHardcodedTextLiterals() {
         assertEquals("ui dir missing: $ui", true, ui.isDirectory)

@@ -606,8 +606,8 @@ fun Wordmark(onDark: Boolean = false) {
     // Latin logo inside an RTL layout: pin the direction so Arabic never renders it as "ArabFuwa".
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Fuwa", style = style, color = MaterialTheme.colorScheme.primary)
-            Text("Arab", style = style, color = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.wordmark_brand), style = style, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.wordmark_suffix), style = style, color = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface)
         }
     }
 }

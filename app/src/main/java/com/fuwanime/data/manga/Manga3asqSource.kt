@@ -124,10 +124,9 @@ fun parseManga3asqDetail(html: String, slug: String): Manga {
         .split(',', '،')
         .map { it.trim() }
         .filter { it.isNotBlank() && it != "-" }
-    val description = Regex("""class="manga-excerpt[^"]*"[\s\S]{0,6000}?</div>""").find(html)?.value?.let(::htmlText).orEmpty()
-        .ifBlank {
-            Regex("""class="summary__content[^"]*"[\s\S]{0,6000}?</div>""").find(html)?.value?.let(::htmlText).orEmpty()
-        }
+    // Start at "<div" so the attribute text itself never leaks into the description.
+    val description = Regex("""<div class="manga-excerpt[^"]*"[\s\S]{0,6000}?</div>""").find(html)?.value?.let(::htmlText).orEmpty()
+        .ifBlank { Regex("""<div class="summary__content[^"]*"[\s\S]{0,6000}?</div>""").find(html)?.value?.let(::htmlText).orEmpty() }
     return Manga(
         id = Manga3asqId.manga(slug),
         title = title,

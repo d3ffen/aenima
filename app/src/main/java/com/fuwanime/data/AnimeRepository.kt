@@ -5,6 +5,7 @@ import com.fuwanime.ui.player.firstByPriority
 import com.fuwanime.util.UiText
 import com.fuwanime.util.UiTextException
 import androidx.annotation.StringRes
+import com.fuwanime.data.remote.Anime3rbParse
 import com.fuwanime.data.remote.Anime3rbSource
 import com.fuwanime.data.remote.AnimeApiService
 import com.fuwanime.data.remote.AnimekompiSource
@@ -46,6 +47,8 @@ enum class SortOrder(val apiValue: String, @StringRes val label: Int) {
 /** [cachedApi] answers from the disk cache only (see ForceCache); it backs the cache-first read on Beranda. */
 /** Overall cap for the fallback lookup so a dead mirror cannot hold the player spinner. */
 private const val ALTERNATE_TIMEOUT_MS = 12_000L
+/** A detail screen must not hang on the Arabic-plot search: after this the catalogue's own plot is shown. */
+private const val ARABIC_PLOT_TIMEOUT_MS = 5_000L
 
 class AnimeRepository(
     private val api: AnimeApiService,
@@ -186,26 +189,21 @@ class AnimeRepository(
     suspend fun detailWithSeasons(id: String): Result<AnimeDetail> = detailFlight.get(id) { loadDetail(id) }
 
     private suspend fun loadDetail(id: String): Result<AnimeDetail> = io {
-        if (isAnime3rbId(id)) {
+        val found = if (isAnime3rbId(id)) {
             val a3 = anime3rb ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
-            val anime = a3.detail(id)
-            AnimeDetail(animeCache.merge(id, anime, ::mergeAnime)!!, emptyList())
+            AnimeDetail(animeCache.merge(id, a3.detail(id), ::mergeAnime)!!, emptyList())
         } else if (isAnimekompiId(id)) {
             val ak = animekompi ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
-            val anime = ak.detail(id)
-            AnimeDetail(animeCache.merge(id, anime, ::mergeAnime)!!, emptyList())
+            AnimeDetail(animeCache.merge(id, ak.detail(id), ::mergeAnime)!!, emptyList())
         } else if (isKuramanimeId(id)) {
             val kr = kuramanime ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
-            val anime = kr.detail(id)
-            AnimeDetail(animeCache.merge(id, anime, ::mergeAnime)!!, emptyList())
+            AnimeDetail(animeCache.merge(id, kr.detail(id), ::mergeAnime)!!, emptyList())
         } else if (isRajadonghuaId(id)) {
             val rjd = rajadonghua ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
-            val anime = rjd.detail(id)
-            AnimeDetail(animeCache.merge(id, anime, ::mergeAnime)!!, emptyList())
+            AnimeDetail(animeCache.merge(id, rjd.detail(id), ::mergeAnime)!!, emptyList())
         } else if (isOtakudesuId(id)) {
             val od = otakudesu ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
-            val anime = od.detail(id)
-            AnimeDetail(animeCache.merge(id, anime, ::mergeAnime)!!, emptyList())
+            AnimeDetail(animeCache.merge(id, od.detail(id), ::mergeAnime)!!, emptyList())
         } else {
             val data = api.detail(id).data
             val anime = data?.movie?.toAnime() ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
@@ -214,6 +212,24 @@ class AnimeRepository(
                 .map { SeasonEntry(it.toAnime(), it.season?.trim().orEmpty()) }
             AnimeDetail(animeCache.merge(id, anime, ::mergeAnime)!!, seasons)
         }
+        // Arabic-first: a legacy or Indonesian catalogue carries an English/Indonesian plot, so 3asq's Arabic
+        // description replaces it whenever it knows the title. The rest of the record is left as it came.
+        found.copy(anime = animeCache.merge(id, withArabicSynopsis(found.anime), ::mergeAnime)!!)
+    }
+
+    /** Arabic synopsis cache, keyed by normalised title ("" = looked up, not found, so it is not searched again). */
+    private val arabicPlots = ConcurrentHashMap<String, String>()
+
+    /** [anime] with its plot replaced by 3asq's Arabic one; unchanged when the plot is Arabic already or 3asq misses. */
+    private suspend fun withArabicSynopsis(anime: Anime): Anime {
+        if (Anime3rbParse.hasArabic(anime.synopsis)) return anime
+        val a3 = anime3rb?.takeIf { enabled("a3") } ?: return anime
+        val key = titleKey(anime.title)
+        if (key.isBlank()) return anime
+        arabicPlots[key]?.let { cached -> return if (cached.isBlank()) anime else anime.copy(synopsis = cached) }
+        val plot = runCatching { withTimeoutOrNull(ARABIC_PLOT_TIMEOUT_MS) { a3.synopsisFor(anime.title) } }.getOrNull()
+        arabicPlots[key] = plot.orEmpty()
+        return if (plot.isNullOrBlank()) anime else anime.copy(synopsis = plot)
     }
 
     suspend fun detail(id: String): Result<Anime> = detailWithSeasons(id).map { it.anime }
