@@ -49,7 +49,7 @@ class SourceHostOverrideTest {
     @Test fun registryPredicateFollowsTheRemoteFlag() {
         val remote = parseRemoteSources("""{"schema":1,"sources":{"mp":{"enabled":false},"rk":{"minVersionCode":50}}}""")
         val s = MangaSources(testSources().all) { remote.isEnabled(it, 42) }
-        assertEquals(listOf("sh", "km", "wt", "kk"), s.list.map { it.id })
+        assertEquals(listOf("3s", "sh", "km", "wt", "kk"), s.list.map { it.id })
         assertFalse(s.isEnabled("mp"))
         assertEquals("mp", s.forId("mp:slug")?.id)
     }

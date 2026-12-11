@@ -10,7 +10,7 @@ class IssueUrlTest {
 
     @Test fun shortReportKeptWhole() {
         val l = IssueUrl.build("Crash & burn", "line1\nline2", extra)
-        assertTrue(l.url.startsWith("https://github.com/fuwanime/fuwastream/issues/new?"))
+        assertTrue(l.url.startsWith("https://github.com/d3ffen/aniarab/issues/new?"))
         assertFalse(l.truncated)
         assertTrue("line1%0Aline2" in l.url)
         assertTrue("Crash%20%26%20burn" in l.url)

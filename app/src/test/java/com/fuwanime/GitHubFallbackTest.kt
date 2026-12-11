@@ -17,7 +17,7 @@ class GitHubFallbackTest {
         val r = releaseFromTag("fuwanime/fuwastream", "v2.7.0")
         assertEquals("v2.7.0", r.tagName)
         assertEquals(
-            "https://github.com/fuwanime/fuwastream/releases/download/v2.7.0/FuwaStream-2.7.0.apk",
+            "https://github.com/fuwanime/fuwastream/releases/download/v2.7.0/FuwaArab-2.7.0.apk",
             r.assets.single().url,
         )
     }

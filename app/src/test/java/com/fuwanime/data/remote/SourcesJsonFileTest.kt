@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** CI guard for the file maintainers edit by hand: it must parse, and every key must be a real source id. */
 class SourcesJsonFileTest {
-    private val ids = setOf("sh", "km", "wt", "kk", "mp", "rk", "kr", "ak", "rj", "od", "nv", "nb")
+    private val ids = setOf("3s", "a3", "sh", "km", "wt", "kk", "mp", "rk", "kr", "ak", "rj", "od", "nv", "nb")
 
     @Test fun committedFileParsesAndUsesRegistryIds() {
         val file = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "sources.json") }.first { it.isFile }
@@ -23,9 +23,15 @@ class SourcesJsonFileTest {
             assertTrue(e["enabled"] is Boolean)
         }
         val r = parseRemoteSources(text)
-        ids.forEach { assertTrue(it, r.isEnabled(it, 0)) }
-        // Only the watch-party relay carries a host: it is the owner's Cloudflare Worker, not a catalogue override.
-        ids.minus("nb").forEach { assertEquals(it, null, r.host(it)) }
-        assertEquals("fuwastream-nobar.fuwastream-nobar.workers.dev", r.host("nb"))
+        // The fork ships the Arabic catalogues on and the Indonesian anime ones off; the file is the contract.
+        entries.forEach { (id, e) ->
+            e as Map<*, *>
+            assertEquals("enabled flag for $id", e["enabled"] as Boolean, r.isEnabled(id as String, 0))
+        }
+        assertTrue(r.isEnabled("a3", 0))
+        assertTrue(r.isEnabled("3s", 0))
+        // This fork runs no watch-party relay of its own, so no entry carries a host: the feature stays hidden until
+        // the fork owner deploys server/nobar and adds `baseUrl` to the `nb` entry (see docs/ar-fork.md).
+        ids.forEach { assertEquals(it, null, r.host(it)) }
     }
 }

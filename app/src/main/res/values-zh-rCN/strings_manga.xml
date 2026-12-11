@@ -60,7 +60,9 @@
     <string name="manga_library_progress">%1$s · 第 %2$d/%3$d 页</string>
     <string name="manga_restore_summary">漫画：收藏 %1$d 部，阅读记录 %2$d 条。</string>
     <string name="manga_home_popular_id">印尼热门</string>
+    <string name="manga_credit_3asq">来源：3asq（العاشق）</string>
     <string name="manga_credit_shinigami">数据与图片来自 Shinigami</string>
+    <string name="manga_reader_source_3asq">3asq</string>
     <string name="manga_reader_source_shinigami">来源：Shinigami</string>
     <string name="manga_home_komiku">经典与完结</string>
     <string name="manga_settings_mature">成人内容</string>

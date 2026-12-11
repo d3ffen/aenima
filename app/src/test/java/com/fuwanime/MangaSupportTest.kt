@@ -8,10 +8,11 @@ import org.junit.Test
 
 /** Source ordering and translation chunking: kept from the removed Comix mapping test, they outlive that source. */
 class MangaSupportTest {
-    @Test fun indonesianSourcesRankFirst() {
-        assertEquals(0, sourceRank("sh:1"))
-        assertEquals(1, sourceRank("km:1"))
-        assertTrue(sourceRank("sh:1") < sourceRank("km:1"))
+    @Test fun arabicSourceRanksFirstInThisFork() {
+        assertEquals(0, sourceRank("3s:1"))
+        assertEquals(1, sourceRank("sh:1"))
+        assertEquals(2, sourceRank("km:1"))
+        assertTrue(sourceRank("3s:1") < sourceRank("sh:1"))
         assertTrue(sourceRank("km:1") < sourceRank("unknown:1"))
     }
 

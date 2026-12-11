@@ -109,6 +109,13 @@ the single `other` bucket the sources use.
 `res/xml/locales_config.xml` lists `ar` first, so Arabic devices get Arabic on first launch (Android 13+ per-app
 language picker included).
 
+## 3b. Watch party (nobar) is off in this fork
+
+`sources.json` carries no `baseUrl` for the `nb` relay, so `nobarHost()` returns null and the watch-party UI stays
+hidden. Upstream's Cloudflare Worker is upstream's infrastructure; a rebranded app should not route its users through
+it. To turn the feature on, deploy your own worker from `server/nobar/` (`wrangler deploy`, see its README) and add
+`"baseUrl": "https://<your-worker>.workers.dev"` to the `nb` entry, then restart the app.
+
 ## 4. Build
 
 ```sh

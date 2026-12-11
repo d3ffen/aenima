@@ -60,7 +60,9 @@
     <string name="manga_library_progress">%1$s · hlm. %2$d/%3$d</string>
     <string name="manga_restore_summary">Manga: %1$d kegemaran, %2$d sejarah bacaan.</string>
     <string name="manga_home_popular_id">Popular di Indonesia</string>
+    <string name="manga_credit_3asq">Sumber: 3asq (العاشق)</string>
     <string name="manga_credit_shinigami">Data &amp; imej daripada Shinigami</string>
+    <string name="manga_reader_source_3asq">3asq</string>
     <string name="manga_reader_source_shinigami">Sumber: Shinigami</string>
     <string name="manga_home_komiku">Klasik &amp; tamat lengkap</string>
     <string name="manga_settings_mature">Kandungan dewasa</string>
