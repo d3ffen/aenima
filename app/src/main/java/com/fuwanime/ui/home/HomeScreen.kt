@@ -70,6 +70,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import com.fuwanime.ui.motion.LocalReduceMotion
@@ -109,6 +110,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -600,9 +603,12 @@ private fun Section(
 @Composable
 fun Wordmark(onDark: Boolean = false) {
     val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, letterSpacing = (-0.03).em)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Fuwa", style = style, color = MaterialTheme.colorScheme.primary)
-        Text("Stream", style = style, color = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface)
+    // Latin logo inside an RTL layout: pin the direction so Arabic never renders it as "ArabFuwa".
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Fuwa", style = style, color = MaterialTheme.colorScheme.primary)
+            Text("Arab", style = style, color = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface)
+        }
     }
 }
 
