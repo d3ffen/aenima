@@ -340,7 +340,6 @@ private fun FuwaNavHostBody(
     }
     val reduceMotion = rememberReduceMotion()
     val profile by remember(container) { container.profileRepository.observe() }.collectAsStateWithLifecycle(initialValue = null)
-    var profileSheet by rememberSaveable { mutableStateOf(false) }
     val openMangaFrom: OpenManga = { id, from -> nav.navigate(Routes.mangaDetail(id, from)) }
     val openManga: (String) -> Unit = { openMangaFrom(it, "") }
     // Fresh Explore entry (no restoreState) so the new genre/focus arguments take effect.
@@ -433,9 +432,6 @@ private fun FuwaNavHostBody(
                     onSettings = { nav.navigate(Routes.SETTINGS) },
                     incognito = incognito,
                     onTurnOffIncognito = { modeScope.launch { container.settingsStore.setIncognito(false) } },
-                    profile = profile,
-                    reduceMotion = reduceMotion,
-                    onProfile = { profileSheet = true },
                 )
             }
             // The bar already pads the status bar, so tab screens below it must not pad it again.
@@ -671,7 +667,6 @@ private fun FuwaNavHostBody(
                                 SettingsRoute(
                                     onBack = { nav.popBackStack() },
                                     onOpenLegal = { type -> nav.navigate(Routes.legal(type)) },
-                                    onOpenProfile = { nav.navigate(Routes.PROFILE) },
                                     onOpenSourceStatus = { nav.navigate(Routes.SOURCE_STATUS) },
                                     onOpenStorage = { nav.navigate(Routes.STORAGE) },
                                     onQrSend = { nav.navigate(Routes.QR_EXPORT) },
@@ -683,7 +678,6 @@ private fun FuwaNavHostBody(
                         composable(Routes.SOURCE_STATUS) { Scoped { SourceStatusRoute(onBack = { nav.popBackStack() }) } }
                         composable(Routes.QR_EXPORT) { Scoped { QrExportRoute(onBack = { nav.popBackStack() }) } }
                         composable(Routes.QR_SCAN) { Scoped { QrScanRoute(onBack = { nav.popBackStack() }) } }
-                        composable(Routes.PROFILE) { Scoped { ProfileRoute(onBack = { nav.popBackStack() }) } }
                         composable(
                             Routes.LEGAL,
                             arguments = listOf(navArgument("type") { type = NavType.StringType; defaultValue = "privacy" }),
@@ -709,16 +703,6 @@ private fun FuwaNavHostBody(
             }
             if (currentTab != null) {
                 OfflinePill(netState, reduceMotion, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp + navPad))
-                val sheetProfile = profile
-                if (profileSheet && sheetProfile != null) {
-                    ProfileSheet(
-                        p = sheetProfile,
-                        reduceMotion = reduceMotion,
-                        onEquip = { id -> modeScope.launch { container.profileRepository.setEquippedBorder(id) } },
-                        onOpenProfile = { profileSheet = false; nav.navigate(Routes.PROFILE) },
-                        onDismiss = { profileSheet = false },
-                    )
-                }
             }
           }
             if (!rail) {

@@ -41,8 +41,6 @@ import com.fuwanime.ui.components.IconWithTooltip
 import com.fuwanime.ui.components.IncognitoBadge
 import com.fuwanime.ui.home.Wordmark
 import com.fuwanime.data.ProfileRules
-import com.fuwanime.data.ProfileUi
-import com.fuwanime.ui.profile.AvatarWithBorder
 import com.fuwanime.ui.profile.borderRes
 import com.fuwanime.ui.motion.LocalReduceMotion
 import com.fuwanime.ui.motion.Motion
@@ -54,10 +52,6 @@ fun ModeTopBar(
     onSettings: () -> Unit,
     incognito: Boolean,
     onTurnOffIncognito: () -> Unit,
-    profile: ProfileUi?,
-    /** Passed in: this bar sits outside the LocalReduceMotion provider. */
-    reduceMotion: Boolean,
-    onProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -70,7 +64,6 @@ fun ModeTopBar(
                 Spacer(Modifier.weight(1f))
                 IconWithTooltip(stringResource(R.string.mine_donate_title), Icons.Rounded.Favorite, onSupport, tint = MaterialTheme.colorScheme.onSurface)
                 IconWithTooltip(stringResource(R.string.browse_settings), Icons.Rounded.Settings, onSettings, tint = MaterialTheme.colorScheme.onSurface)
-                if (profile != null) TopBarAvatar(profile, reduceMotion, onProfile)
             }
             if (incognito) {
                 Box(Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 4.dp), contentAlignment = Alignment.CenterEnd) {
@@ -79,23 +72,6 @@ fun ModeTopBar(
             }
         }
     }
-}
-
-/** Local profile avatar with its border, top right; opens the profile sheet. */
-@Composable
-private fun TopBarAvatar(profile: ProfileUi, reduceMotion: Boolean, onClick: () -> Unit) {
-    val border = profile.equippedBorder?.let { ProfileRules.border(it) }
-    val borderName = stringResource(border?.let { borderRes(it.id) } ?: R.string.profile_border_none)
-    val desc = stringResource(R.string.profile_avatar_cd, profile.level, borderName)
-    Box(
-        Modifier
-            .padding(start = 4.dp, end = 4.dp)
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = desc, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = desc },
-        contentAlignment = Alignment.Center,
-    ) { AvatarWithBorder(border, 38.dp, reduceMotion) }
 }
 
 /** Mode the centre button switches to; its icon and label always name the target, not the current mode. */

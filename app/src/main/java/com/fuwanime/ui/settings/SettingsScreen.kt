@@ -186,7 +186,7 @@ class SettingsViewModel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenProfile: () -> Unit, onOpenSourceStatus: () -> Unit = {}, onOpenStorage: () -> Unit = {}, onQrSend: () -> Unit = {}, onQrReceive: () -> Unit = {}) {
+fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourceStatus: () -> Unit = {}, onOpenStorage: () -> Unit = {}, onQrSend: () -> Unit = {}, onQrReceive: () -> Unit = {}) {
     val vm: SettingsViewModel = fuwaViewModel { c, _ ->
         SettingsViewModel(c.settingsStore, c.libraryRepository, c.downloadRepository, c.mangaDownloads, c.backupRepository, c.webDavSync, c::refreshHomeSurfaces, c::cancelDataJobs, c::wipeLocalState)
     }
@@ -326,7 +326,6 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenProfi
             Modifier.fillMaxHeight().readableWidth().hazeSource(hazeState),
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 32.dp),
         ) {
-            item { ActionRow(Icons.Rounded.Person, stringResource(R.string.profile_title), stringResource(R.string.profile_settings_desc), onOpenProfile) }
             item { Group(stringResource(R.string.mine_group_display)) }
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {

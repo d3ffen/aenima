@@ -111,7 +111,35 @@ if run as; then
   json_has "as catalogue"  "https://anslayer.com/anime/public/animes/get-published-animes?json=%7B%22_offset%22%3A0%2C%22_limit%22%3A3%2C%22_order_by%22%3A%22latest_first%22%2C%22list_type%22%3A%22anime_list%22%2C%22just_info%22%3A%22Yes%22%7D" '"anime_name"' "${H[@]}"
   json_has "as search"     "https://anslayer.com/anime/public/animes/get-published-animes?json=%7B%22_offset%22%3A0%2C%22_limit%22%3A3%2C%22list_type%22%3A%22filter%22%2C%22anime_name%22%3A%22naruto%22%2C%22just_info%22%3A%22Yes%22%7D" '"anime_name"' "${H[@]}"
   json_has "as detail+eps" "https://anslayer.com/anime/public/anime/get-anime-details?anime_id=14631&fetch_episodes=Yes&more_info=No" '"anime_description"' "${H[@]}"
-  note "as streams" "own relays (vq.php / a-reslayer) answer 404 or do not resolve - playback delegated to a3"
+  # stream chain: fresh relays (episodes/get-episodes-new) -> muilt relay -> real host pages (streamtape/vinovo/firestream)
+  latest_json="$(curl -sL --max-time 25 -A "$UA" "${H[@]}" \
+    -G --data-urlencode 'json={"_offset":0,"_limit":1,"list_type":"latest_episodes","just_info":"Yes"}' \
+    "https://anslayer.com/anime/public/animes/get-published-animes")"
+  aid="$(printf '%s' "$latest_json" | grep -oE '"anime_id":"[0-9]+' | head -1 | cut -d'"' -f4)"
+  eid="$(printf '%s' "$latest_json" | grep -oE '"latest_episode_id":"[0-9]+' | head -1 | cut -d'"' -f4)"
+  if [ -n "$aid" ] && [ -n "$eid" ]; then
+    ok "as latest ids" "anime $aid / episode $eid"
+    # the API escapes its slashes: \/ -> / before matching
+    relay="$(curl -sL --max-time 25 -A "$UA" "${H[@]}" \
+      -X POST --data-urlencode "json={\"anime_id\":$aid,\"episode_id\":$eid}" \
+      "https://anslayer.com/anime/public/episodes/get-episodes-new" \
+      | sed 's#\\/#/#g' \
+      | grep -oE 'https://anslayer\.com/la/public/api/f2\?n=[^"]+' | head -1 | sed 's#\\\\#%5C#g')"
+    if [ -n "$relay" ]; then
+      ok "as fresh relay (f2)" "$(printf '%s' "$relay" | cut -c1-72)"
+      hosts="$(curl -sL --max-time 25 -A "$UA" "${H[@]}" "$relay" | sed 's#\\/#/#g')" 
+      n="$(printf '%s' "$hosts" | grep -oE 'https://[a-z0-9.-]+' | sort -u | wc -l | tr -d ' ')"
+      if [ "$n" -ge 1 ]; then
+        ok "as relay -> host pages" "$n host(s): $(printf '%s' "$hosts" | grep -oE 'https://[a-z0-9.-]+' | sort -u | tr '\n' ' ')"
+      else
+        bad "as relay -> host pages" "$(printf '%s' "$hosts" | head -c 120)"
+      fi
+    else
+      bad "as fresh relay (f2)" "no f2 relay in the response"
+    fi
+  else
+    bad "as latest ids" "could not read anime/episode ids from the listing"
+  fi
 
   # auth wall: the same request without the client headers must be refused
   got="$(code "https://anslayer.com/anime/public/configs/get-android-config")"

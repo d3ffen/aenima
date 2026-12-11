@@ -14,6 +14,11 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
+import com.fuwanime.data.remote.hosts.VideoHosts
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 
 const val AS_PREFIX = "as:"
 
@@ -126,14 +131,72 @@ class AnimeSlayerSource(
         return AnimeSlayerParse.episodes(json, id)
     }
 
-    /** Their relays are dead for third parties (404 / NXDOMAIN), so nothing playable is reported. */
+    /**
+     * Real playback: the episode's own relays first (`episodes/get-episodes-new`, which is the endpoint the current app
+     * uses; the relays inside the detail payload are retired), then the `muilt` relay that answers with a JSON array of
+     * host pages (`/la/public/api/f2?n=<slug>\<n>`), and finally each host page through the shared resolvers.
+     * Everything is best effort: an empty list means "nothing playable here", and the repository falls back.
+     */
     suspend fun stream(episodeId: String): EpisodeStream {
         val animeId = AnimeSlayerId.animeId(episodeId)
-        val episode = AnimeSlayerParse.episodeOf(
-            get("${base()}anime/get-anime-details?anime_id=$animeId&fetch_episodes=Yes&more_info=No"),
-            episodeId,
-        )
-        return EpisodeStream(episode, emptyList<StreamSource>())
+        val epId = AnimeSlayerId.episodeId(episodeId) ?: throw IOException("Invalid AnimeSlayer episode id")
+        val details = runCatching { get("${base()}anime/get-anime-details?anime_id=$animeId&fetch_episodes=Yes&more_info=No") }
+            .getOrNull()
+        val episode = details?.let { AnimeSlayerParse.episodeOf(it, episodeId) }
+        // Relay list from the fresh endpoint (the detail payload's list is stale), plus whatever the payload still has.
+        val relays = (runCatching { freshRelays(animeId, epId) }.getOrNull().orEmpty() +
+            (details?.let { relayTargets(it, episodeId) }.orEmpty()))
+            .distinct()
+        val sources = coroutineScope {
+            relays.map { relay -> async { resolveRelay(relay) } }.awaitAll().flatten()
+        }
+        val ordered = sources
+            .filter { it.url.startsWith("http") }
+            .distinctBy { it.url }
+            .sortedWith(compareByDescending<StreamSource> { it.height }.thenBy { it.server })
+        return EpisodeStream(episode, ordered)
+    }
+
+    /** `episodes/get-episodes-new`: POST with a json field, exactly like the app's request builder. */
+    private suspend fun freshRelays(animeId: String, episodeId: String): List<String> = withContext(Dispatchers.IO) {
+        val body = "json=" + URLEncoder.encode("""{"anime_id":$animeId,"episode_id":$episodeId}""", "UTF-8")
+        client.newCall(
+            request("${base()}episodes/get-episodes-new")
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .post(okhttp3.RequestBody.create("application/x-www-form-urlencoded".toMediaTypeOrNull(), body))
+                .build(),
+        ).execute().use { r ->
+            if (!r.isSuccessful) return@withContext emptyList()
+            relayTargets(r.body?.string().orEmpty(), AnimeSlayerId.episode(animeId, episodeId))
+        }
+    }
+
+    /**
+     * One relay: `…/api/f2?n=<slug>\<n>` answers a JSON array of host pages; anything else is tried as a host page
+     * directly. Each host page is handed to the shared resolvers (pixeldrain/filedon/krakenfiles/packed players).
+     */
+    private suspend fun resolveRelay(relay: String): List<StreamSource> {
+        val hosts = if ("/la/public/api/f" in relay) {
+            val body = runCatching { get(relay) }.getOrNull().orEmpty()
+            hostList(body)
+        } else {
+            listOf(relay)
+        }
+        return coroutineScope {
+            hosts.map { host -> async(Dispatchers.IO) { resolveHost(host) } }.awaitAll().flatten()
+        }
+    }
+
+    private suspend fun resolveHost(host: String): List<StreamSource> = withContext(Dispatchers.IO) {
+        val name = host.toHttpUrlOrNull()?.host?.removePrefix("www.")?.substringBefore('.') ?: "host"
+        val label = "AnimeSlayer $name"
+        VideoHosts.resolve(host, label, { url ->
+            runCatching {
+                client.newCall(request(url).header("Referer", "$host/").build()).execute().use { r ->
+                    if (r.isSuccessful) r.body?.string() else null
+                }
+            }.getOrNull()
+        })
     }
 
     companion object {
@@ -244,6 +307,39 @@ object AnimeSlayerParse {
             .orEmpty()
     }.getOrDefault(emptyList())
 }
+
+/**
+ * Relay urls of [episodeId] inside a details / get-episodes-new payload (`response.data[].episode_urls[].episode_url`).
+ * Self-contained on purpose: it is used from the source and can be tested without a network client.
+ */
+fun relayTargets(json: String, episodeId: String): List<String> = runCatching {
+    val wanted = AnimeSlayerId.episodeId(episodeId) ?: return emptyList()
+    val response = JSONObject(json).optJSONObject("response") ?: return emptyList()
+    val episodes = response.optJSONArray("data")
+        ?: response.optJSONObject("episodes")?.optJSONArray("data")
+        ?: return emptyList()
+    val episode = (0 until episodes.length()).mapNotNull { episodes.optJSONObject(it) }
+        .firstOrNull { (it.optString("episode_id")) == wanted } ?: return emptyList()
+    val urls = episode.optJSONArray("episode_urls") ?: return emptyList()
+    (0 until urls.length()).mapNotNull { i ->
+        urls.optJSONObject(i)?.optString("episode_url")?.trim()?.takeIf { it.startsWith("http") }
+    }
+}.getOrDefault(emptyList())
+
+/** The `f2` relay answers a bare JSON array of host page urls; an object wrapper is tolerated too. */
+fun hostList(body: String): List<String> = runCatching {
+    val text = body.trim().removePrefix("\uFEFF")
+    val urls: List<String> = when {
+        text.startsWith("[") -> (0 until org.json.JSONArray(text).length())
+            .mapNotNull { i -> org.json.JSONArray(text).optString(i) }
+        text.startsWith("{") -> {
+            val arr = JSONObject(text).optJSONArray("data") ?: org.json.JSONArray()
+            (0 until arr.length()).mapNotNull { i -> arr.optString(i) }
+        }
+        else -> emptyList()
+    }
+    urls.map { it.trim().replace("\\/", "/") }.filter { it.startsWith("http") }
+}.getOrDefault(emptyList())
 
 /** Case/punctuation-insensitive title match, used when borrowing another catalogue's Arabic description. */
 internal fun animeSlayerTitleMatches(candidate: String, wanted: String): Boolean {

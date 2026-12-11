@@ -28,14 +28,19 @@ class ModeTopBarTest {
         assertEquals(Tab.HOME.selectedIcon, tabIcon(Tab.HOME, reading = true, selected = true))
     }
 
-    @Test fun avatarSitsTopRightAndOpensTheSheet() {
+    @Test fun theProfileEntryPointIsGone() {
+        // This fork dropped the local profile: no avatar in the top bar, no sheet, no settings row, no route.
         val top = File("src/main/java/com/fuwanime/ui/navigation/ModeTopBar.kt").readText()
         val nav = File("src/main/java/com/fuwanime/ui/navigation/FuwaNavHost.kt").readText()
-        // Settings comes before the avatar in the row, so the avatar is the last item on the right.
-        assertTrue(top.indexOf("TopBarAvatar(profile") > top.indexOf("R.string.browse_settings"))
-        assertTrue(top.contains("Role.Button"))
-        assertTrue(nav.contains("ProfileSheet("))
-        assertTrue(nav.contains("reduceMotion = reduceMotion"))
+        val settings = File("src/main/java/com/fuwanime/ui/settings/SettingsScreen.kt").readText()
+        assertFalse(top.contains("TopBarAvatar"))
+        assertFalse(top.contains("ProfileUi"))
+        assertFalse(nav.contains("ProfileSheet("))
+        assertFalse(nav.contains("Routes.PROFILE"))
+        assertFalse(settings.contains("onOpenProfile"))
+        // The bar still carries the two remaining actions.
+        assertTrue(top.contains("onSupport"))
+        assertTrue(top.contains("R.string.browse_settings"))
     }
 
     @Test fun trakteerReplacesSearchAndSharesOneUrl() {

@@ -371,14 +371,21 @@ class AnimeRepository(
 
     private suspend fun loadStream(episodeId: String): Result<EpisodeStream> = io {
         if (isAnimeSlayerId(episodeId)) {
-            // Their own relays are dead for third parties, so the same title+episode is looked up on the other
-            // catalogues (Anime3rb first). Metadata and the episode list stay Anime Slayer's.
             val asSrc = animeSlayer ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))
-            val episode = asSrc.stream(episodeId).episode
-                ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))
-            val title = runCatching { asSrc.detail(AnimeSlayerId.animeId(episodeId)).title }.getOrNull().orEmpty()
-            alternateStream(title, episode.number).getOrElse {
-                throw UiTextException(UiText(R.string.common_error_stream_unavailable))
+            // 1) Anime Slayer's own servers (their Arabic releases: the `muilt` relay -> streamtape/vinovo/firestream)
+            val own = runCatching { asSrc.stream(episodeId) }.getOrNull()
+            if (own != null && own.sources.isNotEmpty()) {
+                own
+            } else {
+                // 2) nothing playable there: the same title+episode is looked up on the other catalogues (3rb first),
+                // so the user still gets video; metadata and the episode list stay Anime Slayer's.
+                val episode = own?.episode
+                    ?: runCatching { asSrc.stream(episodeId).episode }.getOrNull()
+                    ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))
+                val title = runCatching { asSrc.detail(AnimeSlayerId.animeId(episodeId)).title }.getOrNull().orEmpty()
+                alternateStream(title, episode.number).getOrElse {
+                    throw UiTextException(UiText(R.string.common_error_stream_unavailable))
+                }
             }
         } else if (isAnime3rbId(episodeId)) {
             val a3 = anime3rb ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))

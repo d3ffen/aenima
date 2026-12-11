@@ -8,6 +8,11 @@ object VideoHosts {
 
     /** [fetch] returns the page body or null on failure; any failure yields an empty list. */
     fun resolve(url: String, label: String, fetch: (String) -> String?): List<StreamSource> = runCatching {
+        // Streamtape hides the file behind a sliced string; several variants exist and each rebuilds to a working mp4.
+        if ("streamtape." in url) {
+            val html = fetch(url) ?: return@runCatching emptyList()
+            return@runCatching parseStreamtapeLinks(html).map { StreamSource(it, quality(label, it), label) }
+        }
         val direct = when {
             "pixeldrain.com" in url -> pixeldrainDirect(url)
             "filedon." in url -> fetch(url)?.let(::parseFiledon)
@@ -35,6 +40,24 @@ object VideoHosts {
         // Only a url that points at a video file; the page also carries non-media urls (ziggy routes).
         return Regex(""""url"\s*:\s*"(https?://[^"]+)"""").findAll(json).map { it.groupValues[1] }
             .firstOrNull { u -> VIDEO_EXT.any { u.substringBefore('?').lowercase().endsWith(it) } }
+    }
+
+    /**
+     * Streamtape hides the file behind sliced string literals, and ships decoys (hidden `ideoooolink`/`captchalink`
+     * divs, and one expression that rebuilds to a valid host with a dead token):
+     *   innerHTML = '//streamta' + ('defgpe.to/get_video?id=…&token=…').substring(4)
+     * Every `"prefix" + ('literal').substring(n)…` expression is rebuilt here, so the list carries each variant and the
+     * player can fall through to the next one when a token is stale. Verified against a live page: HTTP 206 video/mp4.
+     */
+    fun parseStreamtapeLinks(html: String): List<String> {
+        val build = Regex("""(['"])(//[a-z0-9.\-]+)\1\s*\+\s*\(\s*(['"])([^'"]*get_video[^'"]*)\3\s*\)((?:\s*\.substring\(\d+\))+)""")
+        val slice = Regex("""\.substring\((\d+)\)""")
+        return build.findAll(html).mapNotNull { m ->
+            var tail = m.groupValues[4]
+            slice.findAll(m.groupValues[5]).forEach { s -> tail = tail.drop(s.groupValues[1].toIntOrNull() ?: 0) }
+            val url = "https:" + m.groupValues[2] + tail
+            url.takeIf { "get_video" in it && it.startsWith("https://") }
+        }.distinct().toList()
     }
 
     fun parseKrakenfiles(html: String): String? {
