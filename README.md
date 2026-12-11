@@ -44,7 +44,7 @@
 
 <div align="center">
   <img src="assets/home.webp" width="240" alt="الرئيسية" />
-  <img src="assets/home-ar.webp" width="240" alt="واجهة عربية" />
+  
   <img src="assets/detail-ar.webp" width="240" alt="صفحة عنوان" />
 </div>
 
