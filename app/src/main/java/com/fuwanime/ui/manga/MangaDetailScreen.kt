@@ -228,16 +228,11 @@ class MangaDetailViewModel(
             remote.value = Remote(manga = manga, chapters = repo.cachedMerged(id))
             if (remote.value.chapters != null) return@launch
             try {
-                // Every source's chapters, every language; chapters appear as each source answers.
-                perfSpan("detail.mergeComplete") {
-                    repo.mergedChaptersFlow(manga).collect { p ->
-                        // The stored list shows first; a live partial smaller than it must not make the screen shrink.
-                        val shown = remote.value.chapters?.size ?: 0
-                        val merged = capMergedChapters(p.chapters)
-                        android.util.Log.d("FuwaPerf", "merge chapters=${p.chapters.size} capped=${merged.size} complete=${p.complete} langs=${p.chapters.groupingBy { it.language }.eachCount()}")
-                        if (p.complete || (p.chapters.isNotEmpty() && merged.size >= shown)) remote.value = remote.value.copy(chapters = merged)
-                    }
-                }
+                // Arabic-first: the title's own source list only. The cross-source merge pulled thousands of Indonesian
+                // and English chapters (One Piece: 2290) into an Arabic screen and ran the process up to 3.6 GB until
+                // the system killed it; other languages come back behind an explicit "language" action, not on open.
+                val own = perfSpan("detail.chapters") { repo.chapters(id, fresh = false) }
+                remote.value = remote.value.copy(chapters = capMergedChapters(own))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -608,6 +603,14 @@ private fun MangaDetailSkeleton() {
  * screen grew the process to ~3.6 GB until the system killed it (exit reason LOW_MEMORY), while a few hundred stayed
  * at 250-350 MB. Arabic chapters are kept first — they are what this fork is for — then the rest fills the budget.
  */
+/** True when [b] says nothing new for the screen: same count, same first/last id (cheap, no full list compare). */
+private fun sameChapters(a: List<MangaChapter>?, b: List<MangaChapter>): Boolean {
+    if (a == null) return false
+    if (a.size != b.size) return false
+    if (a.isEmpty()) return true
+    return a.first().id == b.first().id && a.last().id == b.last().id
+}
+
 internal fun capMergedChapters(
     chapters: List<MangaChapter>,
     max: Int = MAX_MERGED_CHAPTERS,

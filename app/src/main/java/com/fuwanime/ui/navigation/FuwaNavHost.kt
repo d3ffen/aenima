@@ -212,6 +212,15 @@ internal enum class Tab(val route: String, @StringRes val label: Int, val icon: 
     LIBRARY(Routes.LIBRARY, R.string.common_tab_library, Icons.Outlined.VideoLibrary, Icons.Rounded.VideoLibrary),
 }
 
+/**
+ * Tabs shown in the bottom bar / rail. The Schedule tab is compiled in but hidden for now — flip this to true to bring
+ * it back in a later release (its route stays registered, so nothing else has to change).
+ */
+internal const val SHOW_SCHEDULE_TAB = false
+
+internal val VISIBLE_TABS: List<Tab> =
+    if (SHOW_SCHEDULE_TAB) Tab.entries.toList() else Tab.entries.filterNot { it == Tab.SCHEDULE }
+
 /** Tab icon; the Library tab shows a book in Manga mode, the others do not change. */
 internal fun tabIcon(tab: Tab, reading: Boolean, selected: Boolean): ImageVector = when {
     tab == Tab.LIBRARY && reading -> if (selected) Icons.AutoMirrored.Rounded.MenuBook else Icons.AutoMirrored.Outlined.MenuBook
@@ -409,9 +418,9 @@ private fun FuwaNavHostBody(
                 exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + slideOutHorizontally { -it },
             ) {
                 NavigationRail(containerColor = colors.surfaceContainerLow) {
-                    Tab.entries.take(2).forEach { tab -> RailItem(tab, currentTab, reading, ::onTab, railColors) }
+                    VISIBLE_TABS.take(2).forEach { tab -> RailItem(tab, currentTab, reading, ::onTab, railColors) }
                     ModeNavButton(reading, onToggle = { setMode(!reading) }, Modifier.padding(vertical = 8.dp))
-                    Tab.entries.drop(2).forEach { tab -> RailItem(tab, currentTab, reading, ::onTab, railColors) }
+                    VISIBLE_TABS.drop(2).forEach { tab -> RailItem(tab, currentTab, reading, ::onTab, railColors) }
                 }
             }
         }
@@ -721,7 +730,7 @@ private fun FuwaNavHostBody(
                         containerColor = colors.surfaceContainer,
                     ) {
                         // Home, Explore | mode switch | Schedule, Library: the switch sits dead centre.
-                        Tab.entries.forEachIndexed { i, tab ->
+                        VISIBLE_TABS.forEachIndexed { i, tab ->
                             if (i == 2) {
                                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                     ModeNavButton(reading, onToggle = { setMode(!reading) })

@@ -184,6 +184,9 @@ class SettingsViewModel(
     }
 }
 
+/** Privacy / terms / about and the support card are compiled in but hidden; flip to true to show them again. */
+private const val SHOW_LEGAL_AND_SUPPORT = false
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourceStatus: () -> Unit = {}, onOpenStorage: () -> Unit = {}, onQrSend: () -> Unit = {}, onQrReceive: () -> Unit = {}) {
@@ -650,40 +653,43 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourc
 
             item { ActionRow(Icons.Rounded.Info, stringResource(R.string.source_status_title), stringResource(R.string.source_status_desc), onOpenSourceStatus) }
 
-            item { Group(stringResource(R.string.mine_group_support)) }
-            item {
-                Card(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(com.fuwanime.ui.legal.TRAKTEER_URL)))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+            if (SHOW_LEGAL_AND_SUPPORT) {
+                item { Group(stringResource(R.string.mine_group_support)) }
+                item {
+                    Card(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(com.fuwanime.ui.legal.TRAKTEER_URL)))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                     ) {
-                        Icon(
-                            Icons.Rounded.Favorite,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Column(Modifier.padding(start = 16.dp)) {
-                            Text(
-                                stringResource(R.string.mine_donate_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        Row(
+                            modifier = Modifier.padding(20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Rounded.Favorite,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
-                            Text(
-                                stringResource(R.string.mine_donate_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                            )
+                            Column(Modifier.padding(start = 16.dp)) {
+                                Text(
+                                    stringResource(R.string.mine_donate_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Text(
+                                    stringResource(R.string.mine_donate_desc),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                                )
+                            }
                         }
                     }
                 }
+
             }
 
             item { Group(stringResource(R.string.mine_group_legal)) }
@@ -719,20 +725,23 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourc
                     }
                 }
             }
-            item {
-                ActionRow(Icons.Rounded.PrivacyTip, stringResource(R.string.mine_privacy_policy), stringResource(R.string.mine_privacy_policy_desc)) {
-                    onOpenLegal("privacy")
+            if (SHOW_LEGAL_AND_SUPPORT) {
+                item {
+                    ActionRow(Icons.Rounded.PrivacyTip, stringResource(R.string.mine_privacy_policy), stringResource(R.string.mine_privacy_policy_desc)) {
+                        onOpenLegal("privacy")
+                    }
                 }
-            }
-            item {
-                ActionRow(Icons.Rounded.Description, stringResource(R.string.mine_terms), stringResource(R.string.mine_terms_desc)) {
-                    onOpenLegal("terms")
+                item {
+                    ActionRow(Icons.Rounded.Description, stringResource(R.string.mine_terms), stringResource(R.string.mine_terms_desc)) {
+                        onOpenLegal("terms")
+                    }
                 }
-            }
-            item {
-                ActionRow(Icons.Rounded.Person, stringResource(R.string.mine_developer_info), stringResource(R.string.mine_developer_info_desc)) {
-                    onOpenLegal("about")
+                item {
+                    ActionRow(Icons.Rounded.Person, stringResource(R.string.mine_developer_info), stringResource(R.string.mine_developer_info_desc)) {
+                        onOpenLegal("about")
+                    }
                 }
+
             }
 
             item { Group(stringResource(R.string.mine_group_about)) }

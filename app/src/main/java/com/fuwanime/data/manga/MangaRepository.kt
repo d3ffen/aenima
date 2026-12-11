@@ -348,7 +348,8 @@ class MangaRepository(
         val st = store ?: return null
         return runSuspendCatching { withContext(Dispatchers.Default) {
             val ids = listOf(mangaId) + prefixes.mapNotNull { (linkDecision(st.link(mangaId, it), now()) as? LinkDecision.Use)?.id }
-            ids.flatMap { id -> st.chapters(id)?.takeIf { chaptersUsable(it.fetchedAt, now()) }?.let { decodeChapters(it.json) }.orEmpty() }
+            // Capped like every other list: stored copies from before the cap existed still carry thousands of chapters.
+            ids.flatMap { id -> st.chapters(id)?.takeIf { chaptersUsable(it.fetchedAt, now()) }?.let { decodeChapters(it.json) }?.let(::cappedChapters).orEmpty() }
         } }.getOrNull()?.takeIf { it.isNotEmpty() }
     }
 
