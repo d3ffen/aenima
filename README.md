@@ -1,7 +1,57 @@
-# Ænima — aenima
+<div align="center">
 
-APK only. No source in this repository.
+<img src="assets/icon.svg" width="132" alt="Ænima" />
 
-- **الموقع / Site:** https://d3ffen.github.io/aenima/
-- **تحميل / Download:** [aenima.apk](./aenima.apk) · `1.0.0-ar` · Android 7.0+
-- Universal APK: arm64-v8a, armeabi-v7a, x86, x86_64.
+# Ænima — أنمي ومانغا بالعربية
+
+**تطبيق أندرويد لمشاهدة الأنمي وقراءة المانغا بالعربية. كتالوجات عربية فقط، بلا إعلانات.**
+
+<p>
+  <a href="https://github.com/d3ffen/aenima/releases/latest/download/aenima.apk">
+    <img src="https://img.shields.io/badge/%D8%AA%D9%86%D8%B2%D9%8A%D9%84%20APK-aenima.apk-D4BBFF?style=for-the-badge&labelColor=0B0A0F" alt="تنزيل APK" />
+  </a>
+  <img src="https://img.shields.io/badge/%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-1.0.2--ar-1F1C27?style=for-the-badge&labelColor=0B0A0F" alt="الإصدار" />
+  <img src="https://img.shields.io/badge/Android-7.0%2B-1F1C27?style=for-the-badge&labelColor=0B0A0F&logo=android" alt="Android" />
+</p>
+
+</div>
+
+---
+
+## ما هذا؟
+
+**Ænima** تطبيق أندرويد خفيف يجمع مشاهدة الأنمي وقراءة المانغا في مكان واحد، وقد بُني للعربية من الأساس لا كطبقة ترجمة:
+
+| | |
+|---|---|
+| 🎬 **الأنمي** | كتالوجان عربيان فقط: **أنمي عرب** (بجودات 1080p / 720p / 480p) و**أنمي سلاير** (وصف عربي وحلقات بأسماء عربية) |
+| 📖 **المانغا** | مصدر عربي واحد: **عاشق (3asq)** — لا تظهر أي مانغا أجنبية |
+| 🌙 **الواجهة** | عربية بالكامل مع اتجاه RTL صحيح، وترجمة القصة والأسماء والقوائم بالعربية |
+| 🚫 **بلا إعلانات** | لا إعلانات ولا نوافذ منبثقة ولا تتبّع لما تشاهده |
+| ⬇️ **بدون اتصال** | تحميل الحلقات والفصول، ومتابعة القراءة من حيث توقفت |
+
+> **بصراحة:** لا توجد كل العناوين بترجمة عربية. التطبيق لا يعرض إلا ما هو موجود في الكتالوجات العربية — وإن لم يكن موجوداً فلن يظهر في القائمة.
+
+## التثبيت
+
+1. نزّل الملف من زر **تنزيل APK** بالأعلى (أو من صفحة [Releases](../../releases/latest)).
+2. عند التثبيت، اسمح بـ«تثبيت التطبيقات من هذا المصدر».
+3. افتح التطبيق واختر أنمي أو مانغا.
+
+الملف موقّع، ويعمل على كل الأجهزة: `arm64-v8a` · `armeabi-v7a` · `x86` · `x86_64` — أندرويد 7.0 وأحدث.
+
+## صور من التطبيق
+
+<div align="center">
+  <img src="assets/home.webp" width="240" alt="الرئيسية" />
+  <img src="assets/home-ar.webp" width="240" alt="واجهة عربية" />
+  <img src="assets/detail-ar.webp" width="240" alt="صفحة عنوان" />
+</div>
+
+## ملاحظات
+
+- التطبيق لا يستضيف أي محتوى؛ يعرض فقط ما تقدّمه المصادر العربية المذكورة.
+- هذا المستودع يحتوي على ملف APK فقط — لا يوجد كود مصدر هنا.
+- Ænima مبني على مشروع FuwaStream مفتوح المصدر (GPL-3.0)، والمطوّرون الأصليون يحتفظون بحقوقهم.
+
+<div align="center"><sub>صُنع للعربية · <b>Æ</b>nima</sub></div>
