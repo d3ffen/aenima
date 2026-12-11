@@ -255,7 +255,9 @@ class ExploreViewModel(
         raw.clear()
         seen.clear()
         nextPage = 0
-        legacyEnd = false
+        // Arabic only: the legacy animein API (Rapsodi) is not browsed at all any more, so Explore lists exactly what
+        // 3rb and Anime Slayer return.
+        legacyEnd = true
         cataloguePage.putAll(mapOf("kr" to 4, "ak" to 4, "od" to 2))
         catalogueEnd.clear()
         // Keyword searches return one result list; only idle browsing has more catalogue pages.
@@ -505,25 +507,8 @@ class ExploreViewModel(
     }
 
     /** Fetches the next page of every extra catalogue that still has one and finished its first load; true when any was asked. */
-    private suspend fun loadCataloguePages(): Boolean = coroutineScope {
-        val inc = includeMature()
-        fun idle(job: Job?) = job?.isActive != true
-        val krJob = if ("kr" !in catalogueEnd && idle(kuramanimeJob)) async {
-            nextCataloguePage("kr", kuramanimeRaw) { repo.kuramanimeBrowse("popular", it, inc).getOrNull() }.also { kuramanimeRaw = it }
-        } else null
-        val akJob = if ("ak" !in catalogueEnd && idle(animekompiJob)) async {
-            nextCataloguePage("ak", animekompiRaw) { repo.animekompiBrowse("popular", it, inc).getOrNull() }.also { animekompiRaw = it }
-        } else null
-        val odJob = if ("od" !in catalogueEnd && idle(otakudesuJob)) async {
-            nextCataloguePage("od", otakudesuRaw) { p ->
-                coroutineScope { listOf("ongoing", "complete").map { async { repo.otakudesuBrowse(it, p, inc).getOrNull() } }.awaitAll() }
-                    .let { pages -> if (pages.all { it == null }) null else pages.filterNotNull().flatten() }
-            }.also { otakudesuRaw = it }
-        } else null
-        listOfNotNull(krJob, akJob, odJob).awaitAll().isNotEmpty()
-    }
+    private suspend fun loadCataloguePages(): Boolean = false // Indonesian catalogues are no longer browsed
 
-    /** [current] plus the next page of a catalogue; a failed, empty or repeated page marks it exhausted. */
     private suspend fun nextCataloguePage(key: String, current: List<Anime>, fetch: suspend (Int) -> List<Anime>?): List<Anime> {
         val page = cataloguePage.getValue(key)
         val items = fetch(page)

@@ -27,21 +27,18 @@ data class FeedResult(
 class HomeFeedLoader(private val anime: AnimeRepository, private val today: Day) {
 
     suspend fun fetch(cacheOnly: Boolean): FeedResult = coroutineScope {
-        val popularJob = async { anime.explore(page = 0, sort = SortOrder.POPULAR, cacheOnly = cacheOnly) }
-        val latestJob = async { anime.latestReleases(LATEST_LIMIT, cacheOnly = cacheOnly) }
-        // Every day's schedule together approximates "currently airing this season".
-        val dayJobs = Day.entries.map { day -> day to async { anime.schedule(day.apiValue, cacheOnly = cacheOnly) } }
+        // Arabic only: 3rb + Anime Slayer. The old animein API (Rapsodi) and its schedule rail are gone, so nothing
+        // that no Arabic catalogue carries can reach the Beranda screen.
+        val popularJob = async { anime.arabicPopular(page = 1) }
+        val seasonJob = async { anime.arabicPopular(page = 2) }
 
         val popular = popularJob.await()
-        val days = dayJobs.map { (day, job) -> day to job.await() }
-        val season = days.flatMap { it.second.getOrDefault(emptyList()) }
-            .distinctBy { it.id }
-            .sortedByDescending { it.views }
+        val season = seasonJob.await().getOrDefault(emptyList())
         FeedResult(
             popular = popular.getOrNull(),
-            today = days.first { it.first == today }.second.getOrDefault(emptyList()),
+            today = emptyList(), // no Arabic schedule endpoint; the rail stays hidden
             season = season,
-            latest = latestJob.await().getOrNull(),
+            latest = null, // the "latest episodes" rail came from the old API
             error = popular.exceptionOrNull()?.takeIf { season.isEmpty() },
         )
     }

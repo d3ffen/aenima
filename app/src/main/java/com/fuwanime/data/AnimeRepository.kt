@@ -471,11 +471,9 @@ class AnimeRepository(
             }
             return null
         }
+        // Arabic only: the Indonesian catalogues are never consulted, so a fallback stream can only come from 3rb.
         return listOfNotNull<Pair<String, suspend () -> EpisodeStream?>>(
             anime3rb?.takeIf { enabled("a3") }?.let { a3 -> "a3:" to { branch(a3::search, a3::episodes, a3::stream) } },
-            otakudesu?.takeIf { enabled("od") }?.let { od -> "od:" to { branch(od::search, od::episodes, od::stream) } },
-            kuramanime?.takeIf { enabled("kr") }?.let { kr -> "kr:" to { branch(kr::search, kr::episodes, kr::stream) } },
-            animekompi?.takeIf { enabled("ak") }?.let { ak -> "ak:" to { branch(ak::search, ak::episodes, ak::stream) } },
         )
     }
 
@@ -484,6 +482,10 @@ class AnimeRepository(
     val rajadonghuaBase: String get() = rajadonghua?.currentBase ?: RajadonghuaSource.BASE
 
     private fun titleKey(value: String): String = value.lowercase().filter { it.isLetterOrDigit() }
+
+    /** Keeps the first entry per normalised title, so 3rb's row wins over the same title from Anime Slayer. */
+    private fun dedupeByTitle(items: List<Anime>): List<Anime> =
+        items.distinctBy { a -> titleKey(a.title).ifEmpty { a.id } }
 
     private fun episodeKey(value: String): String = value.trim().substringBefore('.').trim()
 
@@ -580,6 +582,18 @@ class AnimeRepository(
     // --- Otakudesu browse/search (additive source) ---
 
     /** Ongoing and complete listings, one page each; [order] "complete" reads the finished list. */
+    /**
+     * The Beranda feed, Arabic only: 3rb's catalogue plus Anime Slayer's latest, deduped by title. Nothing from the old
+     * animein API (Rapsodi) is used any more, so a title that no Arabic catalogue carries cannot appear on Home.
+     */
+    suspend fun arabicPopular(page: Int = 1): Result<List<Anime>> = io {
+        coroutineScope {
+            val a3 = async { runCatching { anime3rbBrowse(page).getOrDefault(emptyList()) }.getOrDefault(emptyList()) }
+            val asl = async { runCatching { animeSlayerLatest(page).getOrDefault(emptyList()) }.getOrDefault(emptyList()) }
+            dedupeByTitle(a3.await() + asl.await())
+        }
+    }
+
     // --- Anime Slayer (Arabic catalogue + Arabic descriptions) ---
 
     suspend fun animeSlayerBrowse(page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {
