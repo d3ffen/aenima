@@ -1,25 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Æ, drawn as a geometric ligature: the A's legs and crossbar, then the E's stem and bars. -->
+<!-- Ænima mark: traced from docs/brand/aenima-icon.jpg (1:1 geometry, white on black, nothing restyled). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M28,80 L44,28 L50,28 L58,80"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="7"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M33,62 L53,62"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="7"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M58,28 L82,28 L82,54 L58,54 M58,54 L58,80 L83,80"
-        android:strokeColor="#D4BBFF"
-        android:strokeWidth="7"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M83.92,73.03 L82.21,79.15 L52.97,79.15 L52.88,68.89 L39.20,68.89 L34.43,79.15 L23.00,79.15 L47.39,28.85 L85.00,28.94 L82.21,38.66 L63.67,38.66 L63.67,49.19 L81.94,49.19 L79.24,58.72 L63.67,58.72 L63.67,69.43 L85.00,69.43 Z M43.43,59.80 L52.97,59.71 L52.97,39.20 L52.79,39.29 L52.61,39.92 L51.89,41.18 L50.99,43.43 L43.79,58.72 Z" />
 </vector>
