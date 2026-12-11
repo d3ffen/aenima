@@ -99,7 +99,7 @@
     <string name="watch_trailer">Watch trailer</string>
     <string name="trailer_embed_error">The trailer can\'t be played here. Try opening it directly on YouTube.</string>
     <string name="watch_read_manga">Read the manga</string>
-    <string name="watch_manga_not_found">The manga isn\'t available in FuwaStream yet</string>
+    <string name="watch_manga_not_found">The manga isn\'t available in Ænima yet</string>
     <string name="watch_open_external">Open in another player</string>
     <string name="watch_no_external_player">No video player app found</string>
     <string name="watch_now_playing">Playing</string>

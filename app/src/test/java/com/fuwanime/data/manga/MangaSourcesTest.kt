@@ -13,10 +13,8 @@ import org.junit.Test
 internal fun testSources(enabled: (String) -> Boolean = { true }): MangaSources {
     val client = OkHttpClient()
     return MangaSources(
-        listOf(
-            Manga3asqSource(client), ShinigamiSource(ShinigamiApi.create(client)), KomikuSource(client),
-            WebtoonSource(client), KakaMangaSource(client), MangaParkSource(client), RawkumaSource(client),
-        ),
+        // Arabic only: 3asq is the single registered manga source in this fork.
+        listOf(Manga3asqSource(client)),
         enabled,
     )
 }
@@ -25,16 +23,16 @@ class MangaSourcesTest {
     @Test fun idsAreUniqueAndMatchTheLegacyPrefixes() {
         val ids = testSources().all.map { it.id }
         assertEquals(ids.distinct(), ids)
-        assertEquals(listOf(ASQ_PREFIX, SH_PREFIX, KM_PREFIX, WT_PREFIX, KK_PREFIX, MP_PREFIX, RK_PREFIX), ids.map { "$it:" })
+        assertEquals(listOf(ASQ_PREFIX), ids.map { "$it:" })
         assertEquals(MANGA_SOURCE_IDS, ids)
     }
 
     @Test fun rankFollowsRegistryOrderAndMatchesSourceRank() {
         val s = testSources()
-        val ranks = listOf("3s:1", "sh:1", "km:1", "wt:1", "kk:1", "mp:1", "rk:1").map(s::rank)
-        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), ranks)
-        listOf("3s:1", "sh:1", "km:1", "wt:1", "kk:1", "mp:1", "rk:1", "zz:1").forEach { assertEquals(s.rank(it), sourceRank(it)) }
-        assertTrue(s.rank("rk:1") < s.rank("zz:1"))
+        val ranks = listOf("3s:1", "sh:1").map(s::rank)
+        assertEquals(listOf(0, 1), ranks) // an unknown prefix ranks last
+        listOf("3s:1", "zz:1").forEach { assertEquals(s.rank(it), sourceRank(it)) }
+        assertTrue(s.rank("3s:1") < s.rank("zz:1"))
     }
 
     @Test fun unknownPrefixHasNoSource() {
@@ -44,42 +42,38 @@ class MangaSourcesTest {
 
     @Test fun forIdRoutesByPrefix() {
         val s = testSources()
-        assertEquals("sh", s.forId("sh:abc")?.id)
-        assertEquals("rk", s.forId("rk:abc|ch-1")?.id)
+        assertEquals("3s", s.forId("3s:abc")?.id)
+        assertNull(s.forId("sh:abc"))
     }
 
     @Test fun aDisabledSourceIsNotListedButStillResolves() {
-        val s = testSources(enabled = { it != "km" })
-        assertFalse(s.list.any { it.id == "km" })
-        assertEquals(6, s.list.size)
-        assertNotNull(s.forId("km:slug"))
-        assertFalse(s.isEnabled("km"))
-        assertTrue(s.isEnabled("sh"))
+        val s = testSources(enabled = { it != "3s" })
+        assertFalse(s.list.any { it.id == "3s" })
+        assertEquals(0, s.list.size)
+        assertNotNull(s.forId("3s:slug"))
+        assertFalse(s.isEnabled("3s"))
     }
 
-    @Test fun rawkumaIsNotOfferedForManhwaOrManhua() {
-        val rk = testSources().forId("rk:1")!!
-        fun manga(type: String?) = Manga("sh:1", "T", null, "", emptyList(), MangaStatus.ONGOING, null, null, type = type)
-        assertTrue(rk.accepts(manga(null)))
-        assertTrue(rk.accepts(manga("Manga")))
-        assertFalse(rk.accepts(manga("Manhwa")))
-        assertFalse(rk.accepts(manga("manhua")))
-        assertTrue(testSources().forId("sh:1")!!.accepts(manga("Manhwa")))
+    @Test fun theArabicSourceAcceptsEveryFormat() {
+        val asq = testSources().forId("3s:1")!!
+        fun manga(type: String?) = Manga("3s:1", "T", null, "", emptyList(), MangaStatus.ONGOING, null, null, type = type)
+        assertTrue(asq.accepts(manga(null)))
+        assertTrue(asq.accepts(manga("Manga")))
+        assertTrue(asq.accepts(manga("Manhwa")))
+        assertTrue(asq.accepts(manga("Manhua")))
     }
 
-    @Test fun dohDomainsAreShinigamiKomikuAndRawkumaOnly() {
+    @Test fun dohDomainsFollowTheRegisteredSource() {
         val d = testSources().dohDomains
-        assertTrue(listOf("shngm.io", "shinigami.io", "komiku.org", "komiku.to", "rawkuma.net", "rawkuma.com").all { it in d })
-        assertFalse("mangapark.cc" in d)
-        assertFalse("comix.ws" in d)
+        assertEquals(setOf("3asq.online"), d)
     }
 
     @Test fun requestHeadersComeFromTheOwningSource() {
         val s = testSources()
         fun headers(url: String) = s.all.firstNotNullOfOrNull { it.requestHeaders(url.toHttpUrl()).takeIf(Map<String, String>::isNotEmpty) }
-        assertEquals("application/json", headers("https://api.shinigami.io/v1/manga")?.get("Accept"))
-        assertTrue(headers("https://api.shinigami.io/v1/manga")!!.getValue("User-Agent").startsWith("Mozilla/5.0"))
-        assertEquals(WT_REFERER, headers("https://webtoon-phinf.pstatic.net/x.jpg")?.get("Referer"))
-        assertNull(headers("https://komiku.org/x"))
+        // 3asq asks for a same-site Referer on its own hosts and nothing anywhere else.
+        val own = headers("https://3asq.online/wp-content/uploads/x.jpg")
+        assertEquals("https://3asq.online/", own?.get("Referer"))
+        assertNull(headers("https://example.com/x.jpg"))
     }
 }

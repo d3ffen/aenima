@@ -23,10 +23,10 @@ class MangaUpdateRulesTest {
     }
 
     @Test fun onlyNewerNumbersAscendingDedupedBySourceRank() {
-        val list = listOf(ch("zzz:9", "7"), ch("km:9", "7"), ch("zzz:8", "6"), ch("zzz:7", "5"), ch("zzz:x", null))
+        val list = listOf(ch("zzz:9", "7"), ch("3s:9", "7"), ch("zzz:8", "6"), ch("zzz:7", "5"), ch("zzz:x", null))
         val fresh = newChaptersSince(list, 5.0)
         assertEquals(listOf("6", "7"), fresh.map { it.number })
-        assertEquals("km:9", fresh.last().id)
+        assertEquals("3s:9", fresh.last().id)
     }
 
     @Test fun chapterNumberParsesPlainAndPrefixed() {

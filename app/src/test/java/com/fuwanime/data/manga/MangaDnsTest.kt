@@ -7,7 +7,15 @@ import okhttp3.Dns
 import org.junit.Test
 
 class MangaDnsTest {
-    private val domains = testSources().dohDomains
+    // Only 3asq ships in the app now, so the DoH behaviour is checked against the sources that still declare
+    // blocked hosts (they stay compiled in as fallbacks).
+    private val domains = MangaSources(
+        listOf(
+            KomikuSource(okhttp3.OkHttpClient()),
+            RawkumaSource(okhttp3.OkHttpClient()),
+            ShinigamiSource(ShinigamiApi.create(okhttp3.OkHttpClient())),
+        ),
+    ).dohDomains
 
     @Test fun blockedMangaHostsUseDoh() {
         assertTrue(needsDoh("api.shngm.io", domains))

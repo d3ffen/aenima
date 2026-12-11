@@ -19,7 +19,7 @@
     <string name="browse_update_downloading">يجري تنزيل التحديث…</string>
     <string name="browse_update_failed">فشل التنزيل. تحقق من الاتصال ثم أعد المحاولة.</string>
     <string name="browse_update_verify_failed">ملف التحديث لا يطابق الإصدار الرسمي، لذا لم يتم تثبيته. أعد المحاولة لاحقا.</string>
-    <string name="browse_update_signer_failed">ملف التحديث لم يوقعه المفتاح نفسه المستخدم في تطبيق FuwaStream هذا، لذا لم يتم تثبيته.</string>
+    <string name="browse_update_signer_failed">ملف التحديث لم يوقعه المفتاح نفسه المستخدم في تطبيق Ænima هذا، لذا لم يتم تثبيته.</string>
     <string name="browse_update_install_hint">سيسألك Android عن تأكيد التثبيت. بياناتك وسجلك باقية بأمان.</string>
     <string name="browse_search">بحث</string>
     <string name="browse_settings">الإعدادات</string>

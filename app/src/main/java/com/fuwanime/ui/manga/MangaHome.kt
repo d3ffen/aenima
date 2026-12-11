@@ -46,8 +46,6 @@ import kotlinx.coroutines.launch
 data class MangaShelf(val items: List<Manga> = emptyList(), val loading: Boolean = true, val error: UiText? = null)
 
 data class MangaHomeState(
-    val indonesia: MangaShelf = MangaShelf(),
-    val komiku: MangaShelf = MangaShelf(),
     val popular: MangaShelf = MangaShelf(),
     val latest: MangaShelf = MangaShelf(),
     val continueReading: List<MangaHistoryEntity> = emptyList(),
@@ -59,8 +57,6 @@ data class MangaHomeState(
 )
 
 class MangaHomeViewModel(private val repo: MangaRepository, library: MangaLibrary, updates: LibraryRepository) : ViewModel() {
-    private val indonesia = MutableStateFlow(MangaShelf())
-    private val komiku = MutableStateFlow(MangaShelf())
     private val popular = MutableStateFlow(MangaShelf())
     private val latest = MutableStateFlow(MangaShelf())
     private val catalogDown = MutableStateFlow(false)
@@ -68,14 +64,13 @@ class MangaHomeViewModel(private val repo: MangaRepository, library: MangaLibrar
     private var started = false
 
     val state: StateFlow<MangaHomeState> = combine(
-        combine(indonesia, komiku, ::Pair),
         popular,
         latest,
         combine(library.continueReading, catalogDown, updates.updates) { c, d, u -> Triple(c, d, u) },
         refreshing,
-    ) { ik, p, l, cd, r ->
+    ) { p, l, cd, r ->
         MangaHomeState(
-            ik.first, ik.second, p, l, cd.first.take(MAX_CONTINUE), latestUpdatePerTitle(cd.third, MAX_UPDATES), r,
+            p, l, cd.first.take(MAX_CONTINUE), latestUpdatePerTitle(cd.third, MAX_UPDATES), r,
             catalogDown = cd.second,
         )
     }
@@ -92,15 +87,12 @@ class MangaHomeViewModel(private val repo: MangaRepository, library: MangaLibrar
         refreshing.value = true
         viewModelScope.launch {
             coroutineScope {
-                launch { loadWith(indonesia) { (1..3).flatMap { repo.popularIndonesia(it).items }.distinctBy { it.id } } }
-                launch { loadWith(komiku) { (1..3).flatMap { repo.popularKomiku(it).items }.distinctBy { it.id } } }
                 launch { loadWith(popular) { (1..3).flatMap { runCatching { repo.browse(MangaOrder.POPULAR, offset = (it - 1) * 30).items }.getOrDefault(emptyList()) }.distinctBy { it.id } } }
                 launch { loadWith(latest) { (1..3).flatMap { runCatching { repo.browse(MangaOrder.LATEST, offset = (it - 1) * 30).items }.getOrDefault(emptyList()) }.distinctBy { it.id } } }
             }
-            // Show notice only when English shelves failed but Indonesian shelves are available.
-            val englishFailed = popular.value.error != null || latest.value.error != null || (popular.value.items.isEmpty() && latest.value.items.isEmpty() && !popular.value.loading && !latest.value.loading)
-            val indonesiaAvailable = indonesia.value.items.isNotEmpty() || komiku.value.items.isNotEmpty() || indonesia.value.error == null || komiku.value.error == null
-            catalogDown.value = englishFailed && indonesiaAvailable
+            // 3asq is the only catalogue now, so "down" simply means it answered nothing.
+            catalogDown.value = popular.value.error != null && latest.value.error != null &&
+                popular.value.items.isEmpty() && latest.value.items.isEmpty()
             refreshing.value = false
         }
     }
@@ -166,8 +158,6 @@ fun LazyListScope.mangaHomeItems(
         MangaShelfKey.POPULAR -> shelf(R.string.manga_home_popular, "mPopular", state.popular, onRetry, onMangaClick)
         MangaShelfKey.LATEST -> shelf(R.string.manga_home_latest, "mLatest", state.latest, onRetry, onMangaClick)
         MangaShelfKey.GENRES -> item(key = "mGenres") { GenreTiles(onGenre) }
-        MangaShelfKey.INDONESIA -> shelf(R.string.manga_home_popular_id, "mIndonesia", state.indonesia, onRetry, onMangaClick)
-        MangaShelfKey.KOMIKU -> shelf(R.string.manga_home_komiku, "mKomiku", state.komiku, onRetry, onMangaClick)
     }
 }
 

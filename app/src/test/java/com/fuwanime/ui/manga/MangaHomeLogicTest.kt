@@ -32,27 +32,27 @@ class MangaHomeLogicTest {
 
     @Test fun shelvesFollowSpecOrderAndSkipEmpty() {
         val state = MangaHomeState(
-            indonesia = shelf(1), komiku = shelf(1), popular = shelf(1), latest = shelf(1),
+            popular = shelf(1), latest = shelf(1),
             continueReading = listOf(MangaHistoryEntity("c", "m", "t", null, "1", 0, 1, 0)),
         )
         assertEquals(
-            listOf(MangaShelfKey.CONTINUE, MangaShelfKey.UPDATES, MangaShelfKey.POPULAR, MangaShelfKey.LATEST, MangaShelfKey.GENRES, MangaShelfKey.INDONESIA, MangaShelfKey.KOMIKU),
+            listOf(MangaShelfKey.CONTINUE, MangaShelfKey.UPDATES, MangaShelfKey.POPULAR, MangaShelfKey.LATEST, MangaShelfKey.GENRES),
             mangaHomeShelves(state.copy(updates = listOf(row("MANGA:c", "a", 1)))),
         )
     }
 
     @Test fun noHistoryNoUpdatesStartsWithTrending() {
-        val state = MangaHomeState(popular = shelf(1), latest = shelf(1), indonesia = shelf(0), komiku = shelf(0))
+        val state = MangaHomeState(popular = shelf(1), latest = shelf(1))
         assertEquals(listOf(MangaShelfKey.POPULAR, MangaShelfKey.LATEST, MangaShelfKey.GENRES), mangaHomeShelves(state))
     }
 
     @Test fun loadingShelfStaysForItsSkeleton() {
-        val state = MangaHomeState(popular = shelf(1), latest = shelf(1), indonesia = MangaShelf(), komiku = shelf(0))
-        assertEquals(listOf(MangaShelfKey.POPULAR, MangaShelfKey.LATEST, MangaShelfKey.GENRES, MangaShelfKey.INDONESIA), mangaHomeShelves(state))
+        val state = MangaHomeState(popular = shelf(1), latest = MangaShelf())
+        assertEquals(listOf(MangaShelfKey.POPULAR, MangaShelfKey.LATEST, MangaShelfKey.GENRES), mangaHomeShelves(state))
     }
 
     @Test fun catalogDownHidesEmptyComixShelves() {
-        val state = MangaHomeState(indonesia = shelf(1), komiku = shelf(0), popular = shelf(0), latest = shelf(0), catalogDown = true)
-        assertEquals(listOf(MangaShelfKey.GENRES, MangaShelfKey.INDONESIA), mangaHomeShelves(state))
+        val state = MangaHomeState(popular = shelf(0), latest = shelf(0), catalogDown = true)
+        assertEquals(listOf(MangaShelfKey.GENRES), mangaHomeShelves(state))
     }
 }

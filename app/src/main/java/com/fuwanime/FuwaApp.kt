@@ -255,18 +255,16 @@ class AppContainer(private val app: Application) {
     private val rawkuma by lazy { RawkumaSource(mangaHttpClient, mature = { !settingsStore.hideMature.first() }, remoteHost = remoteHost("rk")) }
 
     /** The manga source registry, built once. Order is rank order and merge order (sh, km, wt, kk, mp, rk). */
-    val mangaSources by lazy { MangaSources(listOf(manga3asq, shinigami, komiku, webtoon, kakaManga, mangaPark, rawkuma), enabled = ::remoteEnabled) }
+    /**
+     * Arabic only: 3asq is the single manga source. The upstream Shinigami/Komiku/WEBTOON/KakaManga/MangaPark/Rawkuma
+     * sources are still compiled in but not registered, so nothing Indonesian or English can appear in the app.
+     */
+    val mangaSources by lazy { MangaSources(listOf(manga3asq), enabled = ::remoteEnabled) }
 
     val mangaRepository by lazy {
         MangaRepository(
             appLanguage = { app.resources.configuration.locales[0].language },
             manga3asq = manga3asq,
-            shinigami = shinigami,
-            komiku = komiku,
-            webtoon = webtoon,
-            kakaManga = kakaManga,
-            mangaPark = mangaPark,
-            rawkuma = rawkuma,
             sources = mangaSources,
             mature = { !settingsStore.hideMature.first() },
             store = RoomMangaCacheStore(database.mangaCacheDao()),

@@ -2,7 +2,7 @@ package com.fuwanime.ui.manga
 
 import com.fuwanime.data.local.LibraryUpdateEntity
 
-enum class MangaShelfKey { CONTINUE, UPDATES, POPULAR, LATEST, GENRES, INDONESIA, KOMIKU }
+enum class MangaShelfKey { CONTINUE, UPDATES, POPULAR, LATEST, GENRES }
 
 /** Newest detected manga chapter per title, newest first. [rows] arrive newest first. */
 fun latestUpdatePerTitle(rows: List<LibraryUpdateEntity>, limit: Int): List<LibraryUpdateEntity> =
@@ -18,8 +18,6 @@ fun mangaHomeShelves(state: MangaHomeState): List<MangaShelfKey> = buildList {
     if (!state.catalogDown || state.popular.items.isNotEmpty()) add(MangaShelfKey.POPULAR)
     if (!state.catalogDown || state.latest.items.isNotEmpty()) add(MangaShelfKey.LATEST)
     add(MangaShelfKey.GENRES)
-    if (state.indonesia.shown()) add(MangaShelfKey.INDONESIA)
-    if (state.komiku.shown()) add(MangaShelfKey.KOMIKU)
 }
 
 /** A shelf draws while loading (skeleton), failed (error card) or filled; an empty finished one is skipped. */

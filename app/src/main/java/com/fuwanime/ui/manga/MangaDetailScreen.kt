@@ -876,12 +876,8 @@ private fun DownloadMark(d: MangaDownloadEntity) {
     }
 }
 
-/**
- * Index ranges of [size] chapters for the range chips; empty when everything fits on one page.
- * 50, not 100: a long series (One Piece: 575 chapters) rendered as two 100-chapter grids pushed the process to ~4 GB
- * of native memory and the system killed it, so the visible grid stays at 50 rows and the chips page through the rest.
- */
-fun chapterRanges(chapters: List<MangaChapter>, size: Int = 50): List<IntRange> =
+/** Index ranges of [size] chapters for the range chips; empty when everything fits on one page. */
+fun chapterRanges(chapters: List<MangaChapter>, size: Int = 100): List<IntRange> =
     if (chapters.size <= size) emptyList() else chapters.indices.chunked(size).map { it.first()..it.last() }
 
 /** "1–100" from the chapter numbers at both ends of [range] (oneshots without a number fall back to their position). */

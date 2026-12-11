@@ -32,8 +32,8 @@ class MangaDownloadLogicTest {
     }
 
     @Test fun offlineChaptersDoneOnlyOnePerNumberInOrder() {
-        val r = offlineChapters(listOf(row("md12", "DONE", n = "12"), row("sh:12", "DONE", n = "12.0"), row("sh:2", "DONE", n = "2"), row("q", "QUEUED", n = "1")))
-        assertEquals(listOf("sh:2", "sh:12"), r.map { it.id })
+        val r = offlineChapters(listOf(row("md12", "DONE", n = "12"), row("3s:12", "DONE", n = "12.0"), row("3s:2", "DONE", n = "2"), row("q", "QUEUED", n = "1")))
+        assertEquals(listOf("3s:2", "3s:12"), r.map { it.id })
     }
 
     @Test fun groupDownloadsCountsDoneAndPending() {

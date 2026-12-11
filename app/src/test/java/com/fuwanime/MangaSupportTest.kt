@@ -10,10 +10,10 @@ import org.junit.Test
 class MangaSupportTest {
     @Test fun arabicSourceRanksFirstInThisFork() {
         assertEquals(0, sourceRank("3s:1"))
+        // Shinigami/Komiku are no longer registered, so they rank with any unknown prefix (last).
         assertEquals(1, sourceRank("sh:1"))
-        assertEquals(2, sourceRank("km:1"))
+        assertEquals(1, sourceRank("km:1"))
         assertTrue(sourceRank("3s:1") < sourceRank("sh:1"))
-        assertTrue(sourceRank("km:1") < sourceRank("unknown:1"))
     }
 
     @Test fun translationChunksKeepEveryLine() {

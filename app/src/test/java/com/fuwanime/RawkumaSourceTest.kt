@@ -170,9 +170,10 @@ class RawkumaSourceTest {
         assertEquals("Manhwa", MangaParkSource(client).parseDetail(park, "northern-duke").type)
     }
 
-    @Test fun rawSourceRanksBelowTranslatedSources() {
-        assertTrue(sourceRank("mp:sample|chapter") < sourceRank("rk:sample|chapter"))
-        assertTrue(sourceRank("rk:sample|chapter") < sourceRank("unknown:chapter"))
+    @Test fun unregisteredSourcesRankLast() {
+        // Rawkuma is compiled in but no longer registered: it ranks with any unknown prefix.
+        assertEquals(sourceRank("rk:sample|chapter"), sourceRank("unknown:chapter"))
+        assertTrue(sourceRank("3s:sample") < sourceRank("rk:sample|chapter"))
     }
 
     @Test fun rawkumaTranslationUsesJapaneseAndFreshCache() {
