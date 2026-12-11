@@ -59,6 +59,7 @@ import com.fuwanime.data.remote.AnimeApiService
 import com.fuwanime.data.manga.mangaCacheClient
 import com.fuwanime.data.remote.ForceCache
 import com.fuwanime.data.remote.Anime3rbSource
+import com.fuwanime.data.remote.AnimeSlayerSource
 import com.fuwanime.data.remote.AnimekompiSource
 import com.fuwanime.data.remote.KuramanimeSource
 import com.fuwanime.data.remote.OtakudesuSource
@@ -119,6 +120,7 @@ class AppContainer(private val app: Application) {
         AnimeApiService.create(apiHttpClient),
         AnimeApiService.create(apiHttpClient.newBuilder().addInterceptor(ForceCache).build()),
         anime3rb = Anime3rbSource(httpClient, base = remoteBase("a3", Anime3rbSource.BASE)),
+        animeSlayer = AnimeSlayerSource(httpClient, base = remoteBase("as", AnimeSlayerSource.BASE)),
         kuramanime = KuramanimeSource(httpClient, mature = { !settingsStore.hideMature.first() }, base = remoteBase("kr", KuramanimeSource.BASE)),
         animekompi = AnimekompiSource(httpClient, mature = { !settingsStore.hideMature.first() }, base = akBase),
         rajadonghua = RajadonghuaSource(httpClient, mature = { !settingsStore.hideMature.first() }, base = remoteBase("rj", RajadonghuaSource.BASE)),
@@ -332,6 +334,8 @@ class FuwaApp : Application(), SingletonImageLoader.Factory {
                 .maxSizeBytes(256L * 1024 * 1024)
                 .build()
         }
-        .crossfade(true)
+        // No global fade: grids and rails request dozens of images per scroll, and a per-image crossfade turns each
+        // one into extra invalidations. Screens that want a fade ask for it on their own request (see AmbientBackdrop).
+        .crossfade(false)
         .build()
 }

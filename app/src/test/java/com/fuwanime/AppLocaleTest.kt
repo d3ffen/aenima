@@ -7,15 +7,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AppLocaleTest {
-    @Test fun explicitTagWins() = assertEquals("ms", resolveAppLocale("ms", Locale.US).language)
+    @Test fun explicitTagWins() = assertEquals("en", resolveAppLocale("en", Locale("ar")).language)
 
-    @Test fun systemLanguageUsedWhenSupported() = assertEquals("ms", resolveAppLocale(null, Locale("ms", "MY")).language)
+    @Test fun systemLanguageUsedWhenSupported() = assertEquals("en", resolveAppLocale(null, Locale.US).language)
 
-    @Test fun unsupportedSystemFallsBackToIndonesian() = assertEquals("id", resolveAppLocale("", Locale.FRANCE).language)
+    @Test fun unsupportedSystemFallsBackToArabic() = assertEquals("ar", resolveAppLocale("", Locale.FRANCE).language)
+
+    @Test fun malayAndIndonesianAreNoLongerShipped() {
+        // The fork offers Arabic + English + Chinese; a Malay phone gets the Arabic default instead of `ms`.
+        assertEquals("ar", resolveAppLocale(null, Locale("ms", "MY")).language)
+        assertEquals("ar", resolveAppLocale(null, Locale("id", "ID")).language)
+    }
 
     @Test fun anyChineseBecomesSimplified() = assertEquals(Locale.SIMPLIFIED_CHINESE, resolveAppLocale(null, Locale.TRADITIONAL_CHINESE))
 
-    @Test fun legalIndonesianStaysIndonesian() = assertEquals("id", legalLocale(Locale("id")).language)
+    @Test fun legalArabicStaysArabic() = assertEquals("ar", legalLocale(Locale.forLanguageTag("ar")).language)
 
     @Test fun legalMalayShowsEnglish() = assertEquals(Locale.ENGLISH, legalLocale(Locale("ms")))
 

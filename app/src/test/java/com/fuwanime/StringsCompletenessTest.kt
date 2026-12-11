@@ -39,11 +39,16 @@ class StringsCompletenessTest {
 
     private fun placeholders(text: String) = placeholder.findAll(text).map { it.value }.sorted().toList()
 
+    /** values/ is English (the fallback for every unsupported locale); Arabic is the product's primary language. */
     private val base = load("values")
-    private val others = listOf("values-ms", "values-en", "values-zh-rCN")
+    /** Locales that must translate every key, legal texts included. */
+    private val complete = listOf("values-ar", "values-in")
+    /** Locales that may skip the legal_* block, which ships in values/ and values-ar/. */
+    private val partial = listOf("values-zh-rCN")
+    private val others = complete + partial
 
     private fun expectedKeys(dir: String) =
-        if (dir == "values-en") base.keys else base.keys.filterNot { it.startsWith("legal_") }.toSet()
+        if (dir in complete) base.keys else base.keys.filterNot { it.startsWith("legal_") }.toSet()
 
     @Test fun everyKeyTranslated() {
         others.forEach { dir ->
@@ -52,6 +57,11 @@ class StringsCompletenessTest {
             assertEquals("$dir missing keys", emptySet<String>(), expectedKeys(dir) - keys)
             assertEquals("$dir extra keys", emptySet<String>(), keys - expectedKeys(dir))
         }
+    }
+
+    @Test fun arabicIsCompleteSoNoEnglishLeaksThrough() {
+        // The reason this fork exists: every string the app shows in Arabic must exist in values-ar.
+        assertEquals(emptySet<String>(), base.keys - load("values-ar").keys)
     }
 
     @Test fun placeholdersMatchAcrossLocales() {

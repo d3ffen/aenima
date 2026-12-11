@@ -1,53 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Favorites widget -->
-    <string name="widget_favorites_name">Favorit</string>
-    <string name="widget_favorites_desc">Anime dan manga favoritmu, langsung dari layar utama</string>
-    <string name="widget_favorites_title">Favorit</string>
-    <string name="widget_favorites_empty">Belum ada favorit</string>
+    <string name="widget_favorites_name">Favorites</string>
+    <string name="widget_favorites_desc">Your favorite anime and manga, right on the home screen</string>
+    <string name="widget_favorites_title">Favorites</string>
+    <string name="widget_favorites_empty">No favorites yet</string>
     <string name="widget_favorites_anime">Anime</string>
     <string name="widget_favorites_manga">Manga</string>
 
     <!-- Schedule widget -->
-    <string name="widget_schedule_name">Jadwal tayang</string>
-    <string name="widget_schedule_desc">Episode anime yang tayang hari ini</string>
-    <string name="widget_schedule_header">Jadwal · %1$s</string>
-    <string name="widget_schedule_loading">Memuat jadwal…</string>
-    <string name="widget_schedule_empty">Tidak ada tayangan hari ini</string>
-    <string name="widget_schedule_error">Gagal memuat jadwal</string>
-    <string name="widget_schedule_open">Buka jadwal</string>
+    <string name="widget_schedule_name">Airing schedule</string>
+    <string name="widget_schedule_desc">Anime episodes airing today</string>
+    <string name="widget_schedule_header">Schedule · %1$s</string>
+    <string name="widget_schedule_loading">Loading schedule…</string>
+    <string name="widget_schedule_empty">Nothing airing today</string>
+    <string name="widget_schedule_error">Could not load the schedule</string>
+    <string name="widget_schedule_open">Open schedule</string>
 
     <!-- Stats widget -->
-    <string name="widget_stats_name">Statistik tontonan</string>
-    <string name="widget_stats_desc">Ringkasan waktu menonton, episode, dan anime</string>
-    <string name="widget_stats_title">Statistik</string>
-    <string name="widget_stats_total">Total nonton</string>
-    <string name="widget_stats_episodes">Episode selesai</string>
-    <string name="widget_stats_anime">Anime ditonton</string>
-    <string name="widget_stats_genres">Genre favorit</string>
-    <string name="widget_stats_summary_line">%1$d episode · %2$d anime</string>
-    <string name="widget_stats_empty">Belum ada statistik</string>
-    <string name="widget_stats_empty_hint">Tonton satu episode dulu, angkanya muncul di sini</string>
+    <string name="widget_stats_name">Watch stats</string>
+    <string name="widget_stats_desc">A summary of your watch time, episodes and anime</string>
+    <string name="widget_stats_title">Stats</string>
+    <string name="widget_stats_total">Total watched</string>
+    <string name="widget_stats_episodes">Episodes finished</string>
+    <string name="widget_stats_anime">Anime watched</string>
+    <string name="widget_stats_genres">Top genres</string>
+    <string name="widget_stats_summary_line">%1$d episodes · %2$d anime</string>
+    <string name="widget_stats_empty">No stats yet</string>
+    <string name="widget_stats_empty_hint">Watch an episode first and the numbers will show up here</string>
 
     <!-- Weekly stats widget -->
-    <string name="widget_weekly_stats_name">Statistik mingguan</string>
-    <string name="widget_weekly_stats_desc">Waktu menonton dan episode selesai minggu ini</string>
-    <string name="widget_weekly_stats_title">Minggu ini</string>
-    <string name="widget_weekly_stats_time">Waktu nonton</string>
-    <string name="widget_weekly_stats_episodes_line">%1$d episode selesai</string>
-    <string name="widget_weekly_stats_avg">Rata-rata / hari</string>
-    <string name="widget_weekly_stats_empty">Belum ada tontonan minggu ini</string>
+    <string name="widget_weekly_stats_name">Weekly stats</string>
+    <string name="widget_weekly_stats_desc">This week\'s watch time and finished episodes</string>
+    <string name="widget_weekly_stats_title">This week</string>
+    <string name="widget_weekly_stats_time">Watch time</string>
+    <string name="widget_weekly_stats_episodes_line">%1$d episodes finished</string>
+    <string name="widget_weekly_stats_avg">Daily average</string>
+    <string name="widget_weekly_stats_empty">Nothing watched this week yet</string>
 
     <!-- Widget size configure activity -->
-    <string name="widget_config_title">Ukuran widget</string>
-    <string name="widget_config_subtitle">Pilih ukuran untuk %1$s</string>
-    <string name="widget_config_small">Kecil</string>
-    <string name="widget_config_small_desc">2 × 2 · ringkas</string>
-    <string name="widget_config_medium">Sedang</string>
-    <string name="widget_config_medium_desc">4 × 2 · lebar</string>
-    <string name="widget_config_large">Besar</string>
-    <string name="widget_config_large_desc">4 × 4 · penuh</string>
-    <string name="widget_config_confirm">Pasang widget</string>
-    <string name="widget_config_cancel">Batal</string>
-    <string name="widget_config_hint">Ukuran bisa diubah lagi dengan menahan widget di layar utama.</string>
+    <string name="widget_config_title">Widget size</string>
+    <string name="widget_config_subtitle">Choose a size for %1$s</string>
+    <string name="widget_config_small">Small</string>
+    <string name="widget_config_small_desc">2 × 2 · compact</string>
+    <string name="widget_config_medium">Medium</string>
+    <string name="widget_config_medium_desc">4 × 2 · wide</string>
+    <string name="widget_config_large">Large</string>
+    <string name="widget_config_large_desc">4 × 4 · full</string>
+    <string name="widget_config_confirm">Add widget</string>
+    <string name="widget_config_cancel">Cancel</string>
+    <string name="widget_config_hint">You can resize later by long-pressing the widget on the home screen.</string>
 </resources>

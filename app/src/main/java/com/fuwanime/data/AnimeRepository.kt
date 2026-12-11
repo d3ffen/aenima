@@ -6,6 +6,10 @@ import com.fuwanime.util.UiText
 import com.fuwanime.util.UiTextException
 import androidx.annotation.StringRes
 import com.fuwanime.data.remote.Anime3rbParse
+import com.fuwanime.data.remote.AnimeSlayerId
+import com.fuwanime.data.remote.AnimeSlayerSource
+import com.fuwanime.data.remote.animeSlayerTitleMatches
+import com.fuwanime.data.remote.hasArabicScript
 import com.fuwanime.data.remote.Anime3rbSource
 import com.fuwanime.data.remote.AnimeApiService
 import com.fuwanime.data.remote.AnimekompiSource
@@ -13,6 +17,7 @@ import com.fuwanime.data.remote.OtakudesuSource
 import com.fuwanime.data.remote.KuramanimeSource
 import com.fuwanime.data.remote.RajadonghuaSource
 import com.fuwanime.data.remote.isAnime3rbId
+import com.fuwanime.data.remote.isAnimeSlayerId
 import com.fuwanime.data.remote.isAnimekompiId
 import com.fuwanime.data.remote.isKuramanimeId
 import com.fuwanime.data.remote.isOtakudesuId
@@ -55,6 +60,8 @@ class AnimeRepository(
     private val cachedApi: AnimeApiService = api,
     /** Arabic catalogue; primary by design in this fork (no Indonesian subtitles). */
     private val anime3rb: Anime3rbSource? = null,
+    /** Anime Slayer: Arabic catalogue + Arabic descriptions; playback is delegated to [anime3rb]. */
+    private val animeSlayer: AnimeSlayerSource? = null,
     private val kuramanime: KuramanimeSource? = null,
     private val animekompi: AnimekompiSource? = null,
     private val rajadonghua: RajadonghuaSource? = null,
@@ -189,7 +196,10 @@ class AnimeRepository(
     suspend fun detailWithSeasons(id: String): Result<AnimeDetail> = detailFlight.get(id) { loadDetail(id) }
 
     private suspend fun loadDetail(id: String): Result<AnimeDetail> = io {
-        val found = if (isAnime3rbId(id)) {
+        val found = if (isAnimeSlayerId(id)) {
+            val asSrc = animeSlayer ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
+            AnimeDetail(animeCache.merge(id, asSrc.detail(id), ::mergeAnime)!!, emptyList())
+        } else if (isAnime3rbId(id)) {
             val a3 = anime3rb ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
             AnimeDetail(animeCache.merge(id, a3.detail(id), ::mergeAnime)!!, emptyList())
         } else if (isAnimekompiId(id)) {
@@ -227,7 +237,16 @@ class AnimeRepository(
         val key = titleKey(anime.title)
         if (key.isBlank()) return anime
         arabicPlots[key]?.let { cached -> return if (cached.isBlank()) anime else anime.copy(synopsis = cached) }
-        val plot = runCatching { withTimeoutOrNull(ARABIC_PLOT_TIMEOUT_MS) { a3.synopsisFor(anime.title) } }.getOrNull()
+        var plot = runCatching { withTimeoutOrNull(ARABIC_PLOT_TIMEOUT_MS) { a3.synopsisFor(anime.title) } }.getOrNull()
+        if (plot.isNullOrBlank()) {
+            // Anime Slayer keeps an Arabic description of its own; second chance when 3asq/3rb has no Arabic plot.
+            plot = runCatching {
+                withTimeoutOrNull(ARABIC_PLOT_TIMEOUT_MS) {
+                    animeSlayer?.search(anime.title)?.firstOrNull { animeSlayerTitleMatches(it.title, anime.title) }
+                        ?.synopsis?.takeIf { hasArabicScript(it) }
+                }
+            }.getOrNull()
+        }
         arabicPlots[key] = plot.orEmpty()
         return if (plot.isNullOrBlank()) anime else anime.copy(synopsis = plot)
     }
@@ -239,6 +258,10 @@ class AnimeRepository(
             episodePages[animeId]?.get(page)?.let { return@io it }
         }
         val episodes = when {
+            isAnimeSlayerId(animeId) ->
+                // Anime Slayer returns the whole episode list with the detail payload.
+                if (page != 0) emptyList()
+                else (animeSlayer?.episodes(animeId).orEmpty()).sortedByDescending { it.sortKey }
             isAnime3rbId(animeId) ->
                 // Anime3rb ships the full episode list with the detail payload, newest-first.
                 if (page != 0) emptyList()
@@ -271,7 +294,11 @@ class AnimeRepository(
 
     /** Server-side substring match on the episode number, e.g. "10" -> 10, 100–109, 110, 210… */
     suspend fun searchEpisodes(animeId: String, query: String): Result<List<Episode>> = io {
-        if (isAnime3rbId(animeId)) {
+        if (isAnimeSlayerId(animeId)) {
+            val q = query.trim()
+            val all = episodePages[animeId]?.get(0) ?: animeSlayer?.episodes(animeId).orEmpty().sortedByDescending { it.sortKey }
+            all.filter { it.number.contains(q, ignoreCase = true) || it.title.contains(q, ignoreCase = true) }
+        } else if (isAnime3rbId(animeId)) {
             val q = query.trim()
             val all = episodePages[animeId]?.get(0) ?: anime3rb?.episodes(animeId).orEmpty().sortedByDescending { it.sortKey }
             all.filter { it.number.contains(q, ignoreCase = true) || it.title.contains(q, ignoreCase = true) }
@@ -321,7 +348,7 @@ class AnimeRepository(
 
     /** For episodes opened from history: estimate the page from the episode number, then verify. */
     private suspend fun locatePage(animeId: String, episode: Episode): Int? {
-        if (isAnime3rbId(animeId) || isAnimekompiId(animeId) || isKuramanimeId(animeId) || isRajadonghuaId(animeId) || isOtakudesuId(animeId)) {
+        if (isAnimeSlayerId(animeId) || isAnime3rbId(animeId) || isAnimekompiId(animeId) || isKuramanimeId(animeId) || isRajadonghuaId(animeId) || isOtakudesuId(animeId)) {
             val page = pageOf(animeId, episode.id)
             if (page != null) return page
             // ensure page 0 loaded
@@ -343,7 +370,17 @@ class AnimeRepository(
     suspend fun stream(episodeId: String): Result<EpisodeStream> = streamFlight.get(episodeId) { loadStream(episodeId) }
 
     private suspend fun loadStream(episodeId: String): Result<EpisodeStream> = io {
-        if (isAnime3rbId(episodeId)) {
+        if (isAnimeSlayerId(episodeId)) {
+            // Their own relays are dead for third parties, so the same title+episode is looked up on the other
+            // catalogues (Anime3rb first). Metadata and the episode list stay Anime Slayer's.
+            val asSrc = animeSlayer ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))
+            val episode = asSrc.stream(episodeId).episode
+                ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))
+            val title = runCatching { asSrc.detail(AnimeSlayerId.animeId(episodeId)).title }.getOrNull().orEmpty()
+            alternateStream(title, episode.number).getOrElse {
+                throw UiTextException(UiText(R.string.common_error_stream_unavailable))
+            }
+        } else if (isAnime3rbId(episodeId)) {
             val a3 = anime3rb ?: throw UiTextException(UiText(R.string.common_error_stream_unavailable))
             val stream = a3.stream(episodeId)
             if (stream.sources.isEmpty()) throw UiTextException(UiText(R.string.common_error_stream_unavailable))
@@ -536,6 +573,26 @@ class AnimeRepository(
     // --- Otakudesu browse/search (additive source) ---
 
     /** Ongoing and complete listings, one page each; [order] "complete" reads the finished list. */
+    // --- Anime Slayer (Arabic catalogue + Arabic descriptions) ---
+
+    suspend fun animeSlayerBrowse(page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {
+        val src = animeSlayer?.takeIf { enabled("as") } ?: return@io emptyList()
+        val items = src.browse(page).items
+        remember(if (includeMature) items else visible(items))
+    }
+
+    suspend fun animeSlayerLatest(page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {
+        val src = animeSlayer?.takeIf { enabled("as") } ?: return@io emptyList()
+        val items = src.latest(page).items
+        remember(if (includeMature) items else visible(items))
+    }
+
+    suspend fun animeSlayerSearch(query: String, includeMature: Boolean = false): Result<List<Anime>> = io {
+        val src = animeSlayer?.takeIf { enabled("as") } ?: return@io emptyList()
+        val items = src.search(query)
+        remember(if (includeMature) items else visible(items))
+    }
+
     // --- Anime3rb browse/search (Arabic catalogue, the fork's primary source) ---
 
     suspend fun anime3rbBrowse(page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {

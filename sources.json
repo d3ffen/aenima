@@ -1,6 +1,9 @@
 {
   "schema": 1,
   "sources": {
+    "as": {
+      "enabled": true
+    },
     "3s": {
       "enabled": true
     },

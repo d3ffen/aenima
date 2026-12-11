@@ -7,27 +7,28 @@ import android.os.Build
 import android.os.LocaleList
 import java.util.Locale
 
-val SUPPORTED_LANGUAGES = listOf("id", "ms", "en", "zh")
+/** Languages this fork ships. Arabic is the product default; Indonesian/Malay are no longer offered. */
+val SUPPORTED_LANGUAGES = listOf("ar", "en", "zh")
 
 private const val PREFS = "locale"
 private const val KEY_TAG = "tag"
 
 private fun String.normalized() = if (this == "in") "id" else this // legacy ISO code Android may report
 
-/** Explicit [tag] wins; otherwise the system language if we ship it, else Indonesian. */
+/** Explicit [tag] wins; otherwise the system language if we ship it, else Arabic (the fork's default). */
 fun resolveAppLocale(tag: String?, system: Locale): Locale {
     if (!tag.isNullOrEmpty()) return Locale.forLanguageTag(tag)
     val lang = system.language.normalized()
     return when {
         lang == "zh" -> Locale.SIMPLIFIED_CHINESE
         lang in SUPPORTED_LANGUAGES -> Locale(lang)
-        else -> Locale("id")
+        else -> Locale.forLanguageTag("ar")
     }
 }
 
-/** Legal texts exist only in Indonesian and English; every other app language shows English. */
+/** Legal texts exist in Arabic and English; other app languages show English. */
 fun legalLocale(appLocale: Locale): Locale =
-    if (appLocale.language.normalized() == "id") Locale("id") else Locale.ENGLISH
+    if (appLocale.language.normalized() == "ar") Locale.forLanguageTag("ar") else Locale.ENGLISH
 
 private fun Context.localePrefs() = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

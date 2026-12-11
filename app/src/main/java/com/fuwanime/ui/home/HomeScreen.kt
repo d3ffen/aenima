@@ -617,12 +617,17 @@ fun Wordmark(onDark: Boolean = false) {
 @Composable
 private fun AmbientBackdrop(url: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    // A 36dp blur over a full hero card is the most expensive thing on this screen; 20dp looks the same at this size
+    // and low-RAM phones skip it entirely (the upscaled 64px decode already hides the pixels).
+    val lowRam = (context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
+    val blur = LocalBlurEnabled.current && !lowRam
     AsyncImage(
         // Own cache key, so this tiny bitmap never stands in for the sharp poster. Below Android 12 blur is a no-op; the upscale still softens it.
         model = remember(url) { ImageRequest.Builder(context).data(url).size(64).memoryCacheKey("$url#ambient").crossfade(250).build() },
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh).then(if (LocalBlurEnabled.current) Modifier.blur(36.dp, BlurredEdgeTreatment.Rectangle) else Modifier),
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (blur) Modifier.blur(20.dp, BlurredEdgeTreatment.Rectangle) else Modifier),
     )
 }
 

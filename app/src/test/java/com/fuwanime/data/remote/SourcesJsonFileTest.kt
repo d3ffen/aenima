@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** CI guard for the file maintainers edit by hand: it must parse, and every key must be a real source id. */
 class SourcesJsonFileTest {
-    private val ids = setOf("3s", "a3", "sh", "km", "wt", "kk", "mp", "rk", "kr", "ak", "rj", "od", "nv", "nb")
+    private val ids = setOf("as", "3s", "a3", "sh", "km", "wt", "kk", "mp", "rk", "kr", "ak", "rj", "od", "nv", "nb")
 
     @Test fun committedFileParsesAndUsesRegistryIds() {
         val file = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "sources.json") }.first { it.isFile }

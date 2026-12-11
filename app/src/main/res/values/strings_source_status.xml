@@ -1,11 +1,11 @@
 <resources>
-    <string name="source_status_title">Status sumber</string>
-    <string name="source_status_desc">Kesehatan tiap sumber manga</string>
-    <string name="source_status_ok">Normal</string>
-    <string name="source_status_failed">Gagal</string>
-    <string name="source_status_disabled">Dimatikan pengembang</string>
-    <string name="source_status_unused">Belum dipakai</string>
-    <string name="source_status_counts">%1$d berhasil · %2$d gagal</string>
-    <string name="source_status_last">Terakhir dicoba %1$s</string>
-    <string name="source_status_note">Hanya disimpan di perangkat ini. Tidak ada data yang dikirim.</string>
+    <string name="source_status_title">Source status</string>
+    <string name="source_status_desc">How each manga source has been doing</string>
+    <string name="source_status_ok">OK</string>
+    <string name="source_status_failed">Failing</string>
+    <string name="source_status_disabled">Disabled by developer</string>
+    <string name="source_status_unused">Not used yet</string>
+    <string name="source_status_counts">%1$d ok · %2$d failed</string>
+    <string name="source_status_last">Last tried %1$s</string>
+    <string name="source_status_note">Stored on this device only. Nothing is sent.</string>
 </resources>

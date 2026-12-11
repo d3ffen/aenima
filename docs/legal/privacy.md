@@ -45,7 +45,7 @@ setiap situs yang dihubungi.
 
 | Kelompok | Domain |
 | --- | --- |
-| Sumber anime dan video | `anime3rb.com` (API katalog + `video.vid3rb.com` untuk stream), `animein.net` (katalog di `xyz-api.animein.net`), `kuramanime.ing`, `animekompi.sbs`, `rajadonghua.com`, `pixeldrain.com`, `filedon.co`, `krakenfiles.com`, `blogger.com`, `otakudesu.blog`, `desustream.net`, `desustream.com`, `odcloud.net`, `odvidhide.com`, `archive.org` |
+| Sumber anime dan video | `anime3rb.com` (API katalog + `video.vid3rb.com` untuk stream), `anslayer.com` (katalog Arab + gambar, tautan `a-reslayer.com` tidak dihubungi), `animein.net` (katalog di `xyz-api.animein.net`), `kuramanime.ing`, `animekompi.sbs`, `rajadonghua.com`, `pixeldrain.com`, `filedon.co`, `krakenfiles.com`, `blogger.com`, `otakudesu.blog`, `desustream.net`, `desustream.com`, `odcloud.net`, `odvidhide.com`, `archive.org` |
 | Sumber manga dan novel | `3asq.online` (sumber manga Arab), `shinigami.io`, `shngm.io`, `shngm.id`, `shinigami.gg`, `komiku.org`, `komiku.to`, `rawkuma.net`, `webtoons.com`, `katamanga.com`, `kakamanga.com`, `natomanga.com`, `nelomanga.com`, `mangapark.cc`, `ranahnovel.com` |
 | Metadata dan lewati intro | `anilist.co`, `aniskip.com` |
 | DNS-over-HTTPS | `dns.google` |
