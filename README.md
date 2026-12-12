@@ -10,7 +10,7 @@
   <a href="https://github.com/d3ffen/aenima/releases/latest/download/aenima.apk">
     <img src="https://img.shields.io/badge/%D8%AA%D9%86%D8%B2%D9%8A%D9%84%20APK-aenima.apk-D4BBFF?style=for-the-badge&labelColor=0B0A0F" alt="تنزيل APK" />
   </a>
-  <img src="https://img.shields.io/badge/%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-1.0.2--ar-1F1C27?style=for-the-badge&labelColor=0B0A0F" alt="الإصدار" />
+  <img src="https://img.shields.io/badge/%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-1.0.3--ar-1F1C27?style=for-the-badge&labelColor=0B0A0F" alt="الإصدار" />
   <img src="https://img.shields.io/badge/Android-7.0%2B-1F1C27?style=for-the-badge&labelColor=0B0A0F&logo=android" alt="Android" />
 </p>
 
