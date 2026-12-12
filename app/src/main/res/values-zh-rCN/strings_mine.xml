@@ -70,6 +70,12 @@
     <string name="mine_group_player">播放器</string>
     <string name="mine_group_notifications">通知</string>
     <string name="mine_group_downloads">下载</string>
+    <string name="mine_group_updates">Updates</string>
+    <string name="mine_update_check">Check for updates</string>
+    <string name="mine_update_checking">Checking…</string>
+    <string name="mine_update_available">Version %1$s is available — tap to download</string>
+    <string name="mine_update_none">You are on the latest version</string>
+    <string name="mine_update_failed">Could not reach GitHub. Try again later.</string>
     <string name="mine_group_backup">备份</string>
     <string name="mine_group_data">数据</string>
     <string name="mine_group_legal">隐私与法律</string>

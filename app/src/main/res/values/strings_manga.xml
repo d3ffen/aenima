@@ -9,7 +9,7 @@
     <string name="manga_status_hiatus">On hiatus</string>
     <string name="manga_status_cancelled">Cancelled</string>
     <string name="manga_home_continue">Continue reading</string>
-    <string name="manga_home_popular">Trending worldwide</string>
+    <string name="manga_home_popular">Most read</string>
     <string name="manga_home_latest">Just updated</string>
     <string name="manga_filter_all">All</string>
     <string name="manga_detail_start">Start reading</string>

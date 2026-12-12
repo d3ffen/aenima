@@ -9,7 +9,7 @@
     <string name="manga_status_hiatus">休刊中</string>
     <string name="manga_status_cancelled">已中止</string>
     <string name="manga_home_continue">继续阅读</string>
-    <string name="manga_home_popular">全球热门</string>
+    <string name="manga_home_popular">Most read</string>
     <string name="manga_home_latest">最近更新</string>
     <string name="manga_filter_all">全部</string>
     <string name="manga_detail_start">开始阅读</string>

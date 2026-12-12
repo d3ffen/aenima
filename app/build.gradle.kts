@@ -64,7 +64,7 @@ android {
     val anilistClientId = (project.findProperty("ANILIST_CLIENT_ID") as String?) ?: System.getenv("ANILIST_CLIENT_ID") ?: ""
     buildConfigField("String", "ANILIST_CLIENT_ID", "\"$anilistClientId\"")
     buildConfigField("boolean", "UPDATER", (!fdroidBuild).toString())
-    buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("UPDATE_REPO") ?: "d3ffen/aniarab"}\"")
+    buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("UPDATE_REPO") ?: "d3ffen/aenima"}\"")
   }
 
   signingConfigs {

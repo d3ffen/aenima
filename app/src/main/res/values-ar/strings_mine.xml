@@ -70,6 +70,12 @@
     <string name="mine_group_player">المشغل</string>
     <string name="mine_group_notifications">الإشعارات</string>
     <string name="mine_group_downloads">التنزيلات</string>
+    <string name="mine_group_updates">التحديثات</string>
+    <string name="mine_update_check">التحقق من التحديثات</string>
+    <string name="mine_update_checking">جارٍ التحقق…</string>
+    <string name="mine_update_available">الإصدار %1$s متوفر — اضغط للتنزيل</string>
+    <string name="mine_update_none">أنت على أحدث إصدار</string>
+    <string name="mine_update_failed">تعذّر الوصول إلى GitHub. حاول لاحقاً.</string>
     <string name="mine_group_backup">النسخ الاحتياطي</string>
     <string name="mine_group_data">البيانات</string>
     <string name="mine_group_legal">الخصوصية &amp; القانون</string>

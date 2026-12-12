@@ -9,7 +9,7 @@
     <string name="manga_status_hiatus">متوقف مؤقتا</string>
     <string name="manga_status_cancelled">ملغى</string>
     <string name="manga_home_continue">متابعة القراءة</string>
-    <string name="manga_home_popular">الأكثر رواجا عالميا</string>
+    <string name="manga_home_popular">الأكثر قراءة</string>
     <string name="manga_home_latest">أحدث الفصول</string>
     <string name="manga_filter_all">الكل</string>
     <string name="manga_detail_start">ابدأ القراءة</string>

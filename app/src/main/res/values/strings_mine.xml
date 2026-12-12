@@ -70,6 +70,12 @@
     <string name="mine_group_player">Player</string>
     <string name="mine_group_notifications">Notifications</string>
     <string name="mine_group_downloads">Downloads</string>
+    <string name="mine_group_updates">Updates</string>
+    <string name="mine_update_check">Check for updates</string>
+    <string name="mine_update_checking">Checking…</string>
+    <string name="mine_update_available">Version %1$s is available — tap to download</string>
+    <string name="mine_update_none">You are on the latest version</string>
+    <string name="mine_update_failed">Could not reach GitHub. Try again later.</string>
     <string name="mine_group_backup">Backup</string>
     <string name="mine_group_data">Data</string>
     <string name="mine_group_legal">Privacy &amp; Legal</string>

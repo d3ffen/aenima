@@ -581,32 +581,6 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourc
                 ) { chooseLocation = true }
             }
 
-            item { Group(stringResource(R.string.mine_group_backup)) }
-            backupPrefs?.let { b ->
-                item {
-                    ActionRow(Icons.Rounded.Folder, stringResource(R.string.mine_backup_folder), b.treeUri?.let { folderName(res, Uri.parse(it)) } ?: stringResource(R.string.mine_backup_folder_none)) {
-                        pickFolder.launch(null)
-                    }
-                }
-                if (b.treeUri != null) {
-                    item {
-                        SwitchRow(Icons.Rounded.Autorenew, stringResource(R.string.mine_backup_auto), stringResource(R.string.mine_backup_auto_desc), b.auto) { on ->
-                            scope.launch { vm.store.setBackupAuto(on) }
-                            if (on) BackupWorker.schedule(context) else BackupWorker.cancel(context)
-                        }
-                    }
-                }
-                item {
-                    ActionRow(Icons.Rounded.Backup, stringResource(R.string.mine_backup_now), backupStatusLabel(res, b)) {
-                        scope.launch { say(backupMessage(res, vm.backup.backupNow())) }
-                    }
-                }
-                item { ActionRow(Icons.Rounded.Restore, stringResource(R.string.mine_restore_file), stringResource(R.string.mine_restore_file_desc), restore) }
-                item { ActionRow(Icons.Rounded.Autorenew, stringResource(R.string.webdav_title), webDavStatusLabel(context, webDavCfg)) { showWebDav = true } }
-                item { ActionRow(Icons.Rounded.QrCode2, stringResource(R.string.mine_qr_send), stringResource(R.string.mine_qr_send_desc), onQrSend) }
-                item { ActionRow(Icons.Rounded.QrCodeScanner, stringResource(R.string.mine_qr_receive), stringResource(R.string.mine_qr_receive_desc), onQrReceive) }
-            }
-
             if (aniList.enabled) {
                 item { Group(stringResource(R.string.anilist_title)) }
                 val user = aniListUser
@@ -745,6 +719,36 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourc
             }
 
             item { Group(stringResource(R.string.mine_group_about)) }
+            item { Group(stringResource(R.string.mine_group_updates)) }
+            item {
+                // Update check straight from the releases of the APK repository (BuildConfig.UPDATE_REPO).
+                val context = LocalContext.current
+                val app = context.applicationContext as? com.fuwanime.FuwaApp
+                var checking by remember { mutableStateOf(false) }
+                var found by remember { mutableStateOf<com.fuwanime.data.UpdateRepository.UpdateInfo?>(null) }
+                var upToDate by remember { mutableStateOf(false) }
+                val version = stringResource(R.string.mine_version, BuildConfig.VERSION_NAME)
+                val action = when {
+                    checking -> stringResource(R.string.mine_update_checking)
+                    found != null -> stringResource(R.string.mine_update_available, found!!.tag)
+                    upToDate -> stringResource(R.string.mine_update_none)
+                    else -> stringResource(R.string.mine_update_check)
+                }
+                ActionRow(Icons.Rounded.SystemUpdateAlt, version, action) {
+                    val info = found
+                    if (info != null) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.pageUrl))) }
+                    } else if (!checking && app != null) {
+                        checking = true
+                        scope.launch {
+                            val result = runCatching { app.container.updateRepository.check() }.getOrNull()
+                            checking = false
+                            if (result != null) found = result else upToDate = true
+                        }
+                    }
+                }
+            }
+
             item {
                 ActionRow(Icons.Rounded.BugReport, stringResource(R.string.crash_report_title), stringResource(R.string.crash_report_desc)) {
                     com.fuwanime.crash.openIssue(context, (context.applicationContext as FuwaApp).crashStore.pending())

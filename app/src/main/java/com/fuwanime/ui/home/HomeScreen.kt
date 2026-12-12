@@ -356,6 +356,14 @@ private fun HomeScreen(
                 }
             }
 
+            if (feed.loading || feed.mostWatched.isNotEmpty()) {
+                item(key = "most_watched") {
+                    Section(stringResource(R.string.home_most_watched), subtitle = stringResource(R.string.home_most_watched_subtitle)) {
+                        PosterRow(feed.mostWatched, feed.loading, { onAnimeClick(it, "home-watched") }, origin = "home-watched")
+                    }
+                }
+            }
+
             item(key = "popular") {
                 Section(stringResource(R.string.common_sort_popular), subtitle = stringResource(R.string.browse_home_popular_subtitle), onSeeAll = { onExplore(null) }) {
                     val top = feed.popular.take(4)

@@ -18,6 +18,8 @@ data class FeedResult(
     val popular: List<Anime>?,
     val today: List<Anime>,
     val season: List<Anime>,
+    /** Anime Slayer's top_anime ranking: the "most watched" rail. */
+    val mostWatched: List<Anime> = emptyList(),
     val latest: List<LatestRelease>?,
     val error: Throwable?,
 ) {
@@ -30,14 +32,17 @@ class HomeFeedLoader(private val anime: AnimeRepository, private val today: Day)
         // Arabic only: 3rb + Anime Slayer. The old animein API (Rapsodi) and its schedule rail are gone, so nothing
         // that no Arabic catalogue carries can reach the Beranda screen.
         val popularJob = async { anime.arabicPopular(page = 1) }
-        val seasonJob = async { anime.arabicPopular(page = 2) }
+        val seasonJob = async { anime.arabicAirNow() }
+        val watchedJob = async { anime.arabicMostWatched() }
 
         val popular = popularJob.await()
         val season = seasonJob.await().getOrDefault(emptyList())
+        val mostWatched = watchedJob.await().getOrDefault(emptyList())
         FeedResult(
             popular = popular.getOrNull(),
             today = emptyList(), // no Arabic schedule endpoint; the rail stays hidden
             season = season,
+            mostWatched = mostWatched,
             latest = null, // the "latest episodes" rail came from the old API
             error = popular.exceptionOrNull()?.takeIf { season.isEmpty() },
         )
@@ -65,6 +70,7 @@ fun HomeFeed.reduce(
         popular = result.popular.orEmpty(),
         today = result.today,
         thisSeason = result.season,
+        mostWatched = result.mostWatched,
         latest = result.latest.orEmpty(),
         loading = false,
         syncing = true,
@@ -74,6 +80,7 @@ fun HomeFeed.reduce(
         popular = result.popular ?: popular,
         today = result.today,
         thisSeason = result.season,
+        mostWatched = result.mostWatched.ifEmpty { mostWatched },
         latest = result.latest ?: latest,
         loading = false,
         stale = servedFromCache,
