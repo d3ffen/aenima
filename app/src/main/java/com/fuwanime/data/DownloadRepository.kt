@@ -67,6 +67,32 @@ class DownloadRepository(
 ) {
     private val manager = context.getSystemService(DownloadManager::class.java)
 
+    /**
+     * One DownloadManager job at a time. Anime3rb's media host answers 503 to a burst, so queuing 11 episodes
+     * ("Download all") fired six parallel requests and every one that collided went to WAITING_TO_RETRY for
+     * minutes. The queue starts the next episode only after the current one finished or failed.
+     */
+    private data class QueuedDownload(
+        val episodeId: String,
+        val show: Anime,
+        val episode: Episode,
+        /** Quality label chosen by the user, e.g. "480p"; the link is resolved for it when its turn comes. */
+        val quality: String,
+        val wifiOnly: Boolean,
+        val relative: String,
+    )
+
+    private val pending = java.util.concurrent.ConcurrentLinkedQueue<QueuedDownload>()
+    private val pumpRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    init {
+        // systemId 0 means "queued in memory"; after a process death those rows have no DownloadManager job behind
+        // them any more, so drop them instead of showing a download that can never finish.
+        appScope.launch(Dispatchers.IO) {
+            runCatching { dao.all().filter { it.systemId <= 0L }.forEach { dao.delete(it.episodeId) } }
+        }
+    }
+
     /** All downloads with live progress; polls the system once a second while anything is in flight. */
     val downloads: Flow<List<DownloadItem>> = dao.observeAll()
         .flatMapLatest { rows ->
@@ -122,60 +148,121 @@ class DownloadRepository(
                 target.parentFile?.mkdirs()
                 target.delete()
 
-                val request = DownloadManager.Request(Uri.parse(source.url))
-                    .addRequestHeader("User-Agent", AnimeApiService.USER_AGENT)
-                    .apply {
-                        // Headers follow the host of the stream URL itself, not whatever base is current now.
-                        val streamUrl = source.url.toHttpUrlOrNull()
-                        if (streamUrl != null && isAnimekompiId(episode.id)) {
-                            refererBaseFor(streamUrl, AnimekompiSource.BASE, anime.animekompiBase)?.let {
-                                addRequestHeader("Referer", "$it/")
-                                addRequestHeader("Origin", it)
-                            }
-                        } else if (streamUrl != null && isRajadonghuaId(episode.id)) {
-                            refererBaseFor(streamUrl, RajadonghuaSource.BASE, anime.rajadonghuaBase)
-                                ?.let { addRequestHeader("Referer", "$it/") }
-                        }
-                    }
-                    .setTitle(localizedContext(context).getString(R.string.system_download_title, show.title, episode.number))
-                    .setDescription("FuwaNime • ${source.quality}")
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_MOVIES, relative)
-                    .setAllowedOverMetered(!wifiOnly)
-                    .setAllowedOverRoaming(!wifiOnly)
-
-                val id = manager.enqueue(request)
-                dao.upsert(
-                    DownloadEntity(
-                        episodeId = episode.id,
-                        animeId = show.id,
-                        animeTitle = show.title,
-                        animePoster = show.poster,
-                        episodeNumber = episode.number,
-                        episodeTitle = episode.title,
-                        episodeThumbnail = episode.thumbnail,
-                        quality = source.quality,
-                        systemId = id,
-                        filePath = target.absolutePath,
-                        createdAt = System.currentTimeMillis(),
-                    ),
+                val entity = DownloadEntity(
+                    episodeId = episode.id,
+                    animeId = show.id,
+                    animeTitle = show.title,
+                    animePoster = show.poster,
+                    episodeNumber = episode.number,
+                    episodeTitle = episode.title,
+                    episodeThumbnail = episode.thumbnail,
+                    quality = source.quality,
+                    systemId = 0L, // 0 = waiting in [pending], nothing handed to DownloadManager yet
+                    filePath = target.absolutePath,
+                    createdAt = System.currentTimeMillis(),
                 )
+                dao.upsert(entity)
+                pending.removeIf { it.episodeId == episode.id }
+                pending.add(QueuedDownload(episode.id, show, episode, source.quality, wifiOnly, relative))
+                startPump()
             }
         }
 
+    /** A DownloadManager request for one resolved source; headers follow the host of that URL. */
+    private fun buildRequest(show: Anime, episode: Episode, source: StreamSource, wifiOnly: Boolean, relative: String): DownloadManager.Request {
+        val request = DownloadManager.Request(Uri.parse(source.url))
+            .addRequestHeader("User-Agent", AnimeApiService.USER_AGENT)
+        val streamUrl = source.url.toHttpUrlOrNull()
+        if (streamUrl != null && isAnimekompiId(episode.id)) {
+            refererBaseFor(streamUrl, AnimekompiSource.BASE, anime.animekompiBase)?.let {
+                request.addRequestHeader("Referer", "$it/")
+                request.addRequestHeader("Origin", it)
+            }
+        } else if (streamUrl != null && isRajadonghuaId(episode.id)) {
+            refererBaseFor(streamUrl, RajadonghuaSource.BASE, anime.rajadonghuaBase)
+                ?.let { request.addRequestHeader("Referer", "$it/") }
+        }
+        return request
+            .setTitle(localizedContext(context).getString(R.string.system_download_title, show.title, episode.number))
+            .setDescription("FuwaNime • ${source.quality}")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_MOVIES, relative)
+            .setAllowedOverMetered(!wifiOnly)
+            .setAllowedOverRoaming(!wifiOnly)
+    }
+
+    /** Starts the serial queue worker if it is not already running. */
+    private fun startPump() {
+        if (!pumpRunning.compareAndSet(false, true)) return
+        appScope.launch(Dispatchers.IO) {
+            try {
+                while (true) {
+                    val next = pending.poll() ?: break
+                    runCatching { runQueued(next) }
+                }
+            } finally {
+                pumpRunning.set(false)
+                // A row added between poll() returning null and the flag being cleared starts the pump again.
+                if (pending.isNotEmpty()) startPump()
+            }
+        }
+    }
+
+    private suspend fun runQueued(item: QueuedDownload) {
+        val row = dao.get(item.episodeId) ?: return // cancelled while queued
+        val current = status(row)
+        if (current.state == DownloadState.DONE || current.entity.systemId > 0L) return
+        // Resolve now, not when it was queued: the catalogue's media links carry an expiry, and a long queue would
+        // hand DownloadManager stale URLs for the episodes at the back.
+        val stream = runCatching { anime.stream(item.episodeId).getOrNull() }.getOrNull()
+        val wanted = item.quality.filter { it.isDigit() }.toIntOrNull() ?: 0
+        val source = stream?.sources?.closestTo(wanted) ?: stream?.sources?.firstOrNull()
+        if (source == null) {
+            // Nothing playable: do not leave a row stuck as "queued" forever — drop it so the user can retry.
+            runCatching { dao.delete(item.episodeId) }
+            return
+        }
+        val request = runCatching { buildRequest(item.show, item.episode, source, item.wifiOnly, item.relative) }.getOrNull()
+        val id = request?.let { runCatching { manager.enqueue(it) }.getOrNull() } ?: run {
+            runCatching { dao.delete(item.episodeId) }
+            return
+        }
+        dao.upsert(row.copy(systemId = id, quality = source.quality))
+        while (true) {
+            delay(1_000)
+            val cur = dao.get(item.episodeId) ?: return // deleted while downloading
+            if (cur.systemId != id) return
+            val state = status(cur).state
+            if (state == DownloadState.DONE || state == DownloadState.FAILED) return
+            if (state == DownloadState.PAUSED && pauseReason(id) != DownloadManager.PAUSED_WAITING_TO_RETRY) {
+                return // waiting for Wi-Fi / network: do not hold the whole queue behind it
+            }
+        }
+    }
+
+    private fun pauseReason(systemId: Long): Int =
+        runCatching {
+            manager.query(DownloadManager.Query().setFilterById(systemId))?.use { c ->
+                if (c.moveToFirst()) c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)) else -1
+            } ?: -1
+        }.getOrDefault(-1)
+
     suspend fun delete(episodeId: String) = withContext(Dispatchers.IO) {
+        pending.removeIf { it.episodeId == episodeId }
         dao.get(episodeId)?.let(::removeFiles)
         dao.delete(episodeId)
     }
 
     /** Cancels every download, deletes its files, and clears the tracking table. */
     suspend fun clearAll() = withContext(Dispatchers.IO) {
+        pending.clear()
         dao.all().forEach(::removeFiles)
         dao.clear()
     }
 
     /** Like [clearAll] but leaves episodes moved into the user's picked folder alone (storage screen). */
     suspend fun clearAppFolder() = withContext(Dispatchers.IO) {
+        pending.clear()
         dao.all().filterNot { isUserPickedDocument(it.filePath) }.forEach { removeFiles(it); dao.delete(it.episodeId) }
     }
 
@@ -220,6 +307,7 @@ class DownloadRepository(
     }.getOrDefault(-1L)
 
     private fun status(entity: DownloadEntity): DownloadItem {
+        if (entity.systemId <= 0L) return DownloadItem(entity, DownloadState.QUEUED, 0, 0)
         if (isContent(entity.filePath)) {
             val size = contentSize(entity.filePath)
             return DownloadItem(entity, if (size > 0) DownloadState.DONE else DownloadState.FAILED, size.coerceAtLeast(0), size.coerceAtLeast(0))
