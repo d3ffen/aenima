@@ -82,12 +82,14 @@ class HomeCacheFirstTest {
         assertFalse(shouldAutoRefresh(net))
     }
 
-    @Test fun loader_cacheOnlyUsesCachedApi() = runBlocking {
+    @Test fun loader_neverUsesTheLegacyApi() = runBlocking {
+        // Arabic-only feed: it asks the Arabic catalogues, never the retired animein API, so neither the network
+        // client nor its cache-only twin is called.
         val net = FakeAnimeApi()
         val cache = FakeAnimeApi()
         HomeFeedLoader(AnimeRepository(net, cache), Day.MONDAY).fetch(cacheOnly = true)
         assertTrue(net.calls.isEmpty())
-        assertEquals(1 + Day.entries.size + 1, cache.calls.size)
+        assertTrue(cache.calls.isEmpty())
     }
 
     @Test fun reduce_networkLoadServedFromCacheStaysStale() {

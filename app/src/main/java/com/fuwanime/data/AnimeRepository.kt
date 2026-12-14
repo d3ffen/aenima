@@ -608,13 +608,6 @@ class AnimeRepository(
         remember(if (includeMature) items else visible(items))
     }
 
-    /** Anime Slayer's own ranking (top_anime, rating order): the closest thing the Arabic catalogues have to a chart. */
-    suspend fun arabicMostWatched(includeMature: Boolean = false): Result<List<Anime>> = io {
-        val src = animeSlayer?.takeIf { enabled("as") } ?: return@io emptyList()
-        val items = src.browse(page = 1, listType = "top_anime", orderBy = "anime_rating_desc").items
-        remember(if (includeMature) items else visible(items))
-    }
-
     /** Anime Slayer's currently_airing list: real airing data, unlike the old schedule endpoint. */
     suspend fun arabicAirNow(includeMature: Boolean = false): Result<List<Anime>> = io {
         val src = animeSlayer?.takeIf { enabled("as") } ?: return@io emptyList()

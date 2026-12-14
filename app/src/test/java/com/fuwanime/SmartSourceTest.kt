@@ -75,11 +75,12 @@ class SmartSourceTest {
     }
 
     @Test
-    fun otakudesuBranchComesBeforeKuramanimeAndAnimekompi() {
+    fun legacyIndonesianBranchesAreGone() {
+        // Arabic-only fork: 3rb is the only stream fallback; Otakudesu/Kuramanime/Animekompi are not consulted.
         val src = java.io.File("src/main/java/com/fuwanime/data/AnimeRepository.kt").readText()
-        val od = src.indexOf("\"od:\" to")
-        val kr = src.indexOf("\"kr:\" to")
-        val ak = src.indexOf("\"ak:\" to")
-        assertTrue(od in 0 until kr && kr < ak)
+        assertTrue(src.indexOf("\"a3:\" to") >= 0)
+        assertEquals(-1, src.indexOf("\"od:\" to"))
+        assertEquals(-1, src.indexOf("\"kr:\" to"))
+        assertEquals(-1, src.indexOf("\"ak:\" to"))
     }
 }

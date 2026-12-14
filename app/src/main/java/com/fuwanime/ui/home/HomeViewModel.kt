@@ -44,8 +44,6 @@ data class HomeFeed(
     val popular: List<Anime> = emptyList(),
     val today: List<Anime> = emptyList(),
     val thisSeason: List<Anime> = emptyList(),
-    /** Anime Slayer's top_anime ranking, shown as the "most watched" rail. */
-    val mostWatched: List<Anime> = emptyList(),
     /** Titles with a freshly released episode, newest first. */
     val latest: List<LatestRelease> = emptyList(),
     val loading: Boolean = true,
@@ -57,7 +55,7 @@ data class HomeFeed(
     val stale: Boolean = false,
     val error: UiText? = null,
 ) {
-    val hasData: Boolean get() = popular.isNotEmpty() || thisSeason.isNotEmpty() || mostWatched.isNotEmpty() || latest.isNotEmpty()
+    val hasData: Boolean get() = popular.isNotEmpty() || thisSeason.isNotEmpty() || latest.isNotEmpty()
 }
 
 /** One row of the unified "Lanjutkan" shelf, mixing anime episodes and manga chapters. */
