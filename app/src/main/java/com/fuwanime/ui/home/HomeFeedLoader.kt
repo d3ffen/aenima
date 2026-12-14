@@ -18,10 +18,17 @@ data class FeedResult(
     val popular: List<Anime>?,
     val today: List<Anime>,
     val season: List<Anime>,
+    /** Anime3rb `catalog:top-rated` ("الأعلى تقييمًا"). */
+    val topRated: List<Anime> = emptyList(),
+    /** Anime3rb `catalog:classics` ("أعمال كلاسيكية"). */
+    val classics: List<Anime> = emptyList(),
+    /** Anime3rb `latest_titles` ("آخر الأنميات المضافة"). */
+    val latestTitles: List<Anime> = emptyList(),
     val latest: List<LatestRelease>?,
     val error: Throwable?,
 ) {
-    val hasData: Boolean get() = !popular.isNullOrEmpty() || season.isNotEmpty() || !latest.isNullOrEmpty()
+    val hasData: Boolean get() = !popular.isNullOrEmpty() || season.isNotEmpty() || topRated.isNotEmpty() ||
+        classics.isNotEmpty() || latestTitles.isNotEmpty() || !latest.isNullOrEmpty()
 }
 
 class HomeFeedLoader(private val anime: AnimeRepository, private val today: Day) {
@@ -30,15 +37,26 @@ class HomeFeedLoader(private val anime: AnimeRepository, private val today: Day)
         // Arabic only: 3rb + Anime Slayer. The old animein API (Rapsodi) and its schedule rail are gone, so nothing
         // that no Arabic catalogue carries can reach the Beranda screen.
         val popularJob = async { anime.arabicPopular(page = 1) }
+        // Every rail below comes from the Anime3rb home payload (cached in the repository, one request for all).
         val seasonJob = async { anime.arabicAirNow() }
+        val topRatedJob = async { anime.arabicTopRated() }
+        val classicsJob = async { anime.arabicClassics() }
+        val latestTitlesJob = async { anime.arabicLatestTitles() }
+        val latestJob = async { anime.arabicLatestEpisodes() }
 
         val popular = popularJob.await()
         val season = seasonJob.await().getOrDefault(emptyList())
+        val topRated = topRatedJob.await().getOrDefault(emptyList())
+        val classics = classicsJob.await().getOrDefault(emptyList())
+        val latestTitles = latestTitlesJob.await().getOrDefault(emptyList())
         FeedResult(
             popular = popular.getOrNull(),
             today = emptyList(), // no Arabic schedule endpoint; the rail stays hidden
             season = season,
-            latest = null, // the "latest episodes" rail came from the old API
+            topRated = topRated,
+            classics = classics,
+            latestTitles = latestTitles,
+            latest = latestJob.await().getOrNull()?.take(LATEST_LIMIT),
             error = popular.exceptionOrNull()?.takeIf { season.isEmpty() },
         )
     }
@@ -65,6 +83,9 @@ fun HomeFeed.reduce(
         popular = result.popular.orEmpty(),
         today = result.today,
         thisSeason = result.season,
+        topRated = result.topRated,
+        classics = result.classics,
+        latestTitles = result.latestTitles,
         latest = result.latest.orEmpty(),
         loading = false,
         syncing = true,
@@ -74,6 +95,9 @@ fun HomeFeed.reduce(
         popular = result.popular ?: popular,
         today = result.today,
         thisSeason = result.season,
+        topRated = result.topRated,
+        classics = result.classics,
+        latestTitles = result.latestTitles,
         latest = result.latest ?: latest,
         loading = false,
         stale = servedFromCache,

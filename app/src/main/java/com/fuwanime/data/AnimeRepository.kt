@@ -55,6 +55,10 @@ private const val ALTERNATE_TIMEOUT_MS = 12_000L
 /** A detail screen must not hang on the Arabic-plot search: after this the catalogue's own plot is shown. */
 private const val ARABIC_PLOT_TIMEOUT_MS = 5_000L
 
+/** `/api/v1/home` is one big payload; keep its result for a few minutes so rails do not refetch it per screen. */
+private const val A3_HOME_TIMEOUT_MS = 15_000L
+private const val A3_HOME_TTL_MS = 5 * 60_000L
+
 class AnimeRepository(
     private val api: AnimeApiService,
     private val cachedApi: AnimeApiService = api,
@@ -608,11 +612,52 @@ class AnimeRepository(
         remember(if (includeMature) items else visible(items))
     }
 
-    /** Anime Slayer's currently_airing list: real airing data, unlike the old schedule endpoint. */
+    /**
+     * Anime3rb's home payload, cached for a few minutes: one request feeds every rail below
+     * (the seasonal list, top rated, classics, latest additions and the newest episodes).
+     */
+    @Volatile
+    private var a3HomeCache: Pair<Long, com.fuwanime.data.remote.A3Home>? = null
+
+    private suspend fun arabicHome(): com.fuwanime.data.remote.A3Home {
+        val a3 = anime3rb?.takeIf { enabled("a3") } ?: return com.fuwanime.data.remote.A3Home(emptyList(), emptyList())
+        val now = System.currentTimeMillis()
+        a3HomeCache?.let { (at, home) -> if (now - at < A3_HOME_TTL_MS) return home }
+        val home = runCatching { withTimeoutOrNull(A3_HOME_TIMEOUT_MS) { a3.home() } }.getOrNull()
+            ?: return a3HomeCache?.second ?: com.fuwanime.data.remote.A3Home(emptyList(), emptyList())
+        if (home.sections.isNotEmpty() || home.latestEpisodes.isNotEmpty()) a3HomeCache = now to home
+        return home
+    }
+
+    private suspend fun a3Section(key: String, includeMature: Boolean): List<Anime> {
+        val items = arabicHome().sections.firstOrNull { it.key == key }?.items.orEmpty()
+        return remember(if (includeMature) items else visible(items))
+    }
+
+    /** Anime3rb `catalog:seasonal` ("أنميات الموسم"): the Now Airing rail, 3rb only so every card has a 3rb stream. */
     suspend fun arabicAirNow(includeMature: Boolean = false): Result<List<Anime>> = io {
-        val src = animeSlayer?.takeIf { enabled("as") } ?: return@io emptyList()
-        val items = src.browse(page = 1, listType = "currently_airing", orderBy = "latest_first").items
-        remember(if (includeMature) items else visible(items))
+        a3Section("catalog:seasonal", includeMature)
+    }
+
+    /** Anime3rb `catalog:top-rated` ("الأعلى تقييمًا"). */
+    suspend fun arabicTopRated(includeMature: Boolean = false): Result<List<Anime>> = io {
+        a3Section("catalog:top-rated", includeMature)
+    }
+
+    /** Anime3rb `catalog:classics` ("أعمال كلاسيكية"). */
+    suspend fun arabicClassics(includeMature: Boolean = false): Result<List<Anime>> = io {
+        a3Section("catalog:classics", includeMature)
+    }
+
+    /** Anime3rb `latest_titles` ("آخر الأنميات المضافة"). */
+    suspend fun arabicLatestTitles(includeMature: Boolean = false): Result<List<Anime>> = io {
+        a3Section("latest_titles", includeMature)
+    }
+
+    /** Anime3rb `latest_videos` ("أحدث الحلقات"): newest episodes across the catalogue, newest first. */
+    suspend fun arabicLatestEpisodes(includeMature: Boolean = false): Result<List<LatestRelease>> = io {
+        val releases = arabicHome().latestEpisodes
+        if (includeMature) releases else releases.filterNot { it.anime.hasMatureGenre() }
     }
 
     suspend fun animeSlayerSearch(query: String, includeMature: Boolean = false): Result<List<Anime>> = io {

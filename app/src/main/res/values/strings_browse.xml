@@ -71,4 +71,10 @@
     <string name="browse_type_manhwa">Manhwa</string>
     <string name="browse_type_manhua">Manhua</string>
     <string name="browse_type_light_novel">Light novel</string>
+    <string name="home_top_rated">Top rated</string>
+    <string name="home_top_rated_subtitle">Highest rated on Anime3rb</string>
+    <string name="home_classics">Classics</string>
+    <string name="home_classics_subtitle">Older favourites, still worth watching</string>
+    <string name="home_just_added">Recently added</string>
+    <string name="home_just_added_subtitle">Newest titles on Anime3rb</string>
 </resources>

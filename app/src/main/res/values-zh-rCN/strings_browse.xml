@@ -71,4 +71,10 @@
     <string name="browse_type_manhwa">韩漫</string>
     <string name="browse_type_manhua">国漫</string>
     <string name="browse_type_light_novel">轻小说</string>
+    <string name="home_top_rated">评分最高</string>
+    <string name="home_top_rated_subtitle">Anime3rb 最高评分</string>
+    <string name="home_classics">经典作品</string>
+    <string name="home_classics_subtitle">值得重温的旧作</string>
+    <string name="home_just_added">最近添加</string>
+    <string name="home_just_added_subtitle">Anime3rb 最新收录</string>
 </resources>

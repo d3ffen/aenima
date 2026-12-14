@@ -44,6 +44,10 @@ data class HomeFeed(
     val popular: List<Anime> = emptyList(),
     val today: List<Anime> = emptyList(),
     val thisSeason: List<Anime> = emptyList(),
+    /** Anime3rb home rails, shown as their own sections on Home. */
+    val topRated: List<Anime> = emptyList(),
+    val classics: List<Anime> = emptyList(),
+    val latestTitles: List<Anime> = emptyList(),
     /** Titles with a freshly released episode, newest first. */
     val latest: List<LatestRelease> = emptyList(),
     val loading: Boolean = true,
@@ -55,7 +59,8 @@ data class HomeFeed(
     val stale: Boolean = false,
     val error: UiText? = null,
 ) {
-    val hasData: Boolean get() = popular.isNotEmpty() || thisSeason.isNotEmpty() || latest.isNotEmpty()
+    val hasData: Boolean get() = popular.isNotEmpty() || thisSeason.isNotEmpty() || topRated.isNotEmpty() ||
+        classics.isNotEmpty() || latestTitles.isNotEmpty() || latest.isNotEmpty()
 }
 
 /** One row of the unified "Lanjutkan" shelf, mixing anime episodes and manga chapters. */

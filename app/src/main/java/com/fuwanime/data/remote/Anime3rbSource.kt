@@ -2,6 +2,7 @@ package com.fuwanime.data.remote
 
 import com.fuwanime.data.Anime
 import com.fuwanime.data.Episode
+import com.fuwanime.data.LatestRelease
 import com.fuwanime.data.EpisodeStream
 import com.fuwanime.data.StreamSource
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,12 @@ object Anime3rbId {
 data class A3Page(val items: List<Anime>, val hasMore: Boolean, val page: Int = 1)
 
 data class A3Genre(val slug: String, val name: String)
+
+/** One curated rail of `/api/v1/home` (`catalog:seasonal`, `catalog:top-rated`, `catalog:classics`, `latest_titles`). */
+data class A3Section(val key: String, val title: String, val items: List<Anime>)
+
+/** The home payload: every rail plus the newest episodes feed. */
+data class A3Home(val sections: List<A3Section>, val latestEpisodes: List<LatestRelease>)
 
 /**
  * Anime3rb (anime3rb.com), the Arabic catalogue this fork ships as its primary source (verified 2026-12-10).
@@ -98,6 +105,9 @@ class Anime3rbSource(
     }
 
     suspend fun genres(): List<A3Genre> = Anime3rbParse.genres(get("${base()}/api/v1/genres"))
+
+    /** Curated rails (`sections[]`) and the newest episodes (`latest_videos`) in one request. */
+    suspend fun home(): A3Home = Anime3rbParse.home(get("${base()}/api/v1/home"))
 
     suspend fun detail(animeId: String): Anime {
         val slug = Anime3rbId.parts(animeId)?.first ?: throw IOException("Invalid Anime3rb id")
@@ -207,6 +217,32 @@ object Anime3rbParse {
 
     fun titles(json: String): List<Anime> =
         runCatching { JSONObject(json).optJSONArray("data")?.objects()?.mapNotNull { o -> toAnime(o) }.orEmpty() }.getOrDefault(emptyList())
+
+    /**
+     * `/api/v1/home`:
+     *   data.sections[] = {key, title, items[]}      keys: catalog:seasonal, catalog:top-rated, catalog:classics, latest_titles
+     *   data.latest_videos.items[] = {title{…}, episode{number,label,created_at,…}}
+     */
+    fun home(json: String): A3Home = runCatching {
+        val data = JSONObject(json).optJSONObject("data") ?: return@runCatching A3Home(emptyList(), emptyList())
+        val sections = data.optJSONArray("sections")?.objects().orEmpty().mapNotNull { s ->
+            val key = s.str("key")
+            if (key.isBlank()) return@mapNotNull null
+            val items = s.optJSONArray("items")?.objects().orEmpty().mapNotNull { toAnime(it) }
+            A3Section(key = key, title = s.str("title"), items = items)
+        }
+        val episodes = data.optJSONObject("latest_videos")?.optJSONArray("items")?.objects().orEmpty().mapNotNull { row ->
+            val title = row.optJSONObject("title") ?: return@mapNotNull null
+            val ep = row.optJSONObject("episode") ?: return@mapNotNull null
+            val anime = toAnime(title) ?: return@mapNotNull null
+            LatestRelease(
+                anime = anime,
+                episodeLabel = ep.str("label").ifBlank { ep.str("number") },
+                updatedAt = ep.str("created_at"),
+            )
+        }
+        A3Home(sections, episodes)
+    }.getOrDefault(A3Home(emptyList(), emptyList()))
 
     /** True when the text already carries Arabic script (so a legacy English/Indonesian plot needs replacing). */
     fun hasArabic(text: String): Boolean = text.any { it in '\u0600'..'\u06FF' || it in '\u0750'..'\u077F' }

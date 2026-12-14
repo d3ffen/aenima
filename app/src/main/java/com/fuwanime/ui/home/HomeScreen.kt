@@ -356,6 +356,30 @@ private fun HomeScreen(
                 }
             }
 
+            if (feed.loading || feed.topRated.isNotEmpty()) {
+                item(key = "top_rated") {
+                    Section(stringResource(R.string.home_top_rated), subtitle = stringResource(R.string.home_top_rated_subtitle)) {
+                        PosterRow(feed.topRated, feed.loading, { onAnimeClick(it, "home-top-rated") }, origin = "home-top-rated")
+                    }
+                }
+            }
+
+            if (feed.loading || feed.classics.isNotEmpty()) {
+                item(key = "classics") {
+                    Section(stringResource(R.string.home_classics), subtitle = stringResource(R.string.home_classics_subtitle)) {
+                        PosterRow(feed.classics, feed.loading, { onAnimeClick(it, "home-classics") }, origin = "home-classics")
+                    }
+                }
+            }
+
+            if (feed.loading || feed.latestTitles.isNotEmpty()) {
+                item(key = "latest_titles") {
+                    Section(stringResource(R.string.home_just_added), subtitle = stringResource(R.string.home_just_added_subtitle)) {
+                        PosterRow(feed.latestTitles, feed.loading, { onAnimeClick(it, "home-latest-titles") }, origin = "home-latest-titles")
+                    }
+                }
+            }
+
             item(key = "popular") {
                 Section(stringResource(R.string.common_sort_popular), subtitle = stringResource(R.string.browse_home_popular_subtitle), onSeeAll = { onExplore(null) }) {
                     val top = feed.popular.take(4)

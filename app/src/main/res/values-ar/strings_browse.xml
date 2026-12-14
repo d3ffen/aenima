@@ -71,4 +71,10 @@
     <string name="browse_type_manhwa">مانهوا</string>
     <string name="browse_type_manhua">مانوا</string>
     <string name="browse_type_light_novel">رواية خفيفة</string>
+    <string name="home_top_rated">الأعلى تقييمًا</string>
+    <string name="home_top_rated_subtitle">الأعلى تقييمًا على أنمي عرب</string>
+    <string name="home_classics">أعمال كلاسيكية</string>
+    <string name="home_classics_subtitle">أعمال قديمة تستحق المشاهدة</string>
+    <string name="home_just_added">آخر الأنميات المضافة</string>
+    <string name="home_just_added_subtitle">أحدث ما أُضيف إلى أنمي عرب</string>
 </resources>
