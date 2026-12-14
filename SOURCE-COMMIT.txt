@@ -1,3 +1,12 @@
-Source of the Ænima 1.0.4-ar build (versionCode 5, universal APK aenima-1.0.4-ar.apk).
-Base commit 9cc281b (branch ar-sources-anime3rb-3asq, 1.0.3-ar) + the commit that removes the "Most watched" rail.
-Build recipe: see BUILDING-1.0.3-ar.md (use VERSION_CODE=5 VERSION_NAME=1.0.4-ar).
+Ænima 1.0.5-ar — source snapshot + signed universal APK
+=======================================================
+Version : 1.0.5-ar (versionCode 6), applicationId com.aniarab.app, label "aenima"
+APK     : aenima-1.0.5-ar.apk  (7,576,497 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
+SHA-256 : af8005f015a07f581410a860f503c8fa… (full hash in the release notes)
+
+Changes in 1.0.5-ar:
+  * Now Airing rail is fed by Anime3rb catalog:seasonal (no Anime Slayer requests for that rail)
+  * new rails from Anime3rb /api/v1/home: Top rated, Classics, Recently added
+  * Latest Episodes rail now filled from Anime3rb latest_videos
+
+Build recipe: VERSION_CODE=6 VERSION_NAME=1.0.5-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
