@@ -590,13 +590,11 @@ class AnimeRepository(
      * The Beranda feed, Arabic only: 3rb's catalogue plus Anime Slayer's latest, deduped by title. Nothing from the old
      * animein API (Rapsodi) is used any more, so a title that no Arabic catalogue carries cannot appear on Home.
      */
-    suspend fun arabicPopular(page: Int = 1): Result<List<Anime>> = io {
-        coroutineScope {
-            val a3 = async { runCatching { anime3rbBrowse(page).getOrDefault(emptyList()) }.getOrDefault(emptyList()) }
-            val asl = async { runCatching { animeSlayerLatest(page).getOrDefault(emptyList()) }.getOrDefault(emptyList()) }
-            dedupeByTitle(a3.await() + asl.await())
-        }
-    }
+    /**
+     * "Most popular": Anime3rb only. It used to merge Anime Slayer's latest episodes too, and those rows have no
+     * playable server (its relays answer 404/525), so a card from that half of the list could never start.
+     */
+    suspend fun arabicPopular(page: Int = 1): Result<List<Anime>> = anime3rbBrowse(page)
 
     // --- Anime Slayer (Arabic catalogue + Arabic descriptions) ---
 
@@ -619,14 +617,24 @@ class AnimeRepository(
     @Volatile
     private var a3HomeCache: Pair<Long, com.fuwanime.data.remote.A3Home>? = null
 
+    /**
+     * Single-flight: the five rails ask for the payload at the same time on Home, so only the first caller fetches it
+     * and the rest wait for that result (nine simultaneous requests got 503s from Anime3rb).
+     */
+    private val a3HomeMutex = Mutex()
+
     private suspend fun arabicHome(): com.fuwanime.data.remote.A3Home {
         val a3 = anime3rb?.takeIf { enabled("a3") } ?: return com.fuwanime.data.remote.A3Home(emptyList(), emptyList())
-        val now = System.currentTimeMillis()
-        a3HomeCache?.let { (at, home) -> if (now - at < A3_HOME_TTL_MS) return home }
-        val home = runCatching { withTimeoutOrNull(A3_HOME_TIMEOUT_MS) { a3.home() } }.getOrNull()
-            ?: return a3HomeCache?.second ?: com.fuwanime.data.remote.A3Home(emptyList(), emptyList())
-        if (home.sections.isNotEmpty() || home.latestEpisodes.isNotEmpty()) a3HomeCache = now to home
-        return home
+        a3HomeCache?.let { (at, home) -> if (System.currentTimeMillis() - at < A3_HOME_TTL_MS) return home }
+        return a3HomeMutex.withLock {
+            val now = System.currentTimeMillis()
+            a3HomeCache?.let { (at, home) -> if (now - at < A3_HOME_TTL_MS) return@withLock home }
+            val home = runCatching { withTimeoutOrNull(A3_HOME_TIMEOUT_MS) { a3.home() } }.getOrNull()
+                ?: return@withLock a3HomeCache?.second
+                    ?: com.fuwanime.data.remote.A3Home(emptyList(), emptyList())
+            if (home.sections.isNotEmpty() || home.latestEpisodes.isNotEmpty()) a3HomeCache = now to home
+            home
+        }
     }
 
     private suspend fun a3Section(key: String, includeMature: Boolean): List<Anime> {

@@ -70,10 +70,22 @@ class Anime3rbSource(
             .apply { if (referer != null) header("Referer", referer) }
 
     private suspend fun get(url: String, referer: String? = null): String = withContext(Dispatchers.IO) {
-        client.newCall(request(url, referer).build()).execute().use { r ->
-            if (!r.isSuccessful) throw IOException("Anime3rb HTTP ${r.code}")
-            r.body?.string().orEmpty()
+        // Anime3rb answers 503 when a burst hits it; two short retries turn that into a normal answer.
+        var last: IOException? = null
+        for (attempt in 0..2) {
+            val r = runCatching { client.newCall(request(url, referer).build()).execute() }.getOrNull()
+            if (r == null) {
+                last = IOException("Anime3rb: network error")
+            } else {
+                r.use { resp ->
+                    if (resp.isSuccessful) return@withContext resp.body?.string().orEmpty()
+                    last = IOException("Anime3rb HTTP ${resp.code}")
+                    if (resp.code != 503 && resp.code != 429) throw last!!
+                }
+            }
+            if (attempt < 2) Thread.sleep(500L * (attempt + 1))
         }
+        throw last ?: IOException("Anime3rb: request failed")
     }
 
     /** Newest additions first, like the site. [type] is a site type slug ("tv", "movie", ...). */
