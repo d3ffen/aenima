@@ -1,0 +1,3 @@
+Source of the Ænima 1.0.3-ar release (versionCode 4, universal APK aenima-1.0.3-ar.apk).
+Commit 9cc281b of branch ar-sources-anime3rb-3asq — "feat(home+settings): most watched rails, update check in Settings, backup section removed".
+Build recipe: see BUILDING-1.0.3-ar.md
