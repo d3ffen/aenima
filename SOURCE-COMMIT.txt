@@ -1,16 +1,21 @@
-Ænima 1.0.6-ar — source snapshot + signed universal APK
+Ænima 1.0.7-ar — source snapshot + signed universal APK
 =======================================================
-Version : 1.0.6-ar (versionCode 7), applicationId com.aniarab.app, label "aenima"
-APK     : aenima-1.0.6-ar.apk  (7,560,113 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
-SHA-256 : d90a2dbceacb9c574329eeedd0378cc20e0204e51efd1d574c4bb2c4ae3bf7d2
+Version : 1.0.7-ar (versionCode 8), applicationId com.aniarab.app, label "aenima"
+APK     : aenima-1.0.7-ar.apk  (7,576,497 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
+SHA-256 : 5d121d26cb2267a923ac8c0d5081d581ddc47889e7880caf03c244048dead25c
+
+Changes in 1.0.7-ar:
+  * downloads are queued one at a time (Anime3rb's media host answers 503 to a burst; "Download all" no longer
+    fires several DownloadManager jobs at once and no longer sits in WAITING_TO_RETRY)
+  * each download's signed media link is resolved when its turn comes, not when it was queued
+  * queued rows show as queued, are dropped on start if the process died, and are removed when nothing resolves
+  * delete / clear-all also empties the queue
 
 Changes in 1.0.6-ar:
-  * "Most popular" rail is fed by Anime3rb only (Anime Slayer rows removed: no playable server)
-  * single-flight of /api/v1/home (the five rails no longer burst -> no more HTTP 503 from Anime3rb)
-  * Anime3rbSource retries 503/429 twice with a short backoff
+  * "Most popular" rail is Anime3rb only; single-flight of /api/v1/home; 503/429 retry
 
 Changes in 1.0.5-ar:
   * Now Airing rail from Anime3rb catalog:seasonal; new rails Top rated, Classics, Recently added;
     Latest Episodes rail from Anime3rb latest_videos
 
-Build recipe: VERSION_CODE=7 VERSION_NAME=1.0.6-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
+Build recipe: VERSION_CODE=8 VERSION_NAME=1.0.7-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
