@@ -14,6 +14,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Android 11+ package visibility: lets the app detect ADM / DVGet for the "download with ADM" option. -->
+    <queries>
+        <package android:name="com.dv.adm" />
+        <package android:name="com.dv.adm.pay" />
+        <package android:name="com.dv.get" />
+        <package android:name="com.dv.get.pro" />
+    </queries>
+
     <application
         android:name=".FuwaApp"
         android:allowBackup="true"

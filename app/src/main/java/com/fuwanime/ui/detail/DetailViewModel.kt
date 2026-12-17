@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.fuwanime.data.Anime
 import com.fuwanime.data.AnimeRepository
 import com.fuwanime.data.DownloadItem
+import com.fuwanime.data.DownloadOutcome
 import com.fuwanime.data.DownloadRepository
 import com.fuwanime.data.DownloadState
 import com.fuwanime.data.local.SettingsStore
@@ -318,7 +319,12 @@ class DetailViewModel(
             val prefs = settings.settings.first()
             say(R.string.watch_msg_preparing_episode, episode.number)
             downloads.download(anime, episode, prefs.downloadQuality, prefs.downloadWifiOnly)
-                .onSuccess { say(R.string.watch_msg_queued_episode, episode.number) }
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        DownloadOutcome.SENT_TO_ADM -> say(R.string.watch_msg_sent_adm, episode.number)
+                        DownloadOutcome.QUEUED -> say(R.string.watch_msg_queued_episode, episode.number)
+                    }
+                }
                 .onFailure { say(UiText(R.string.common_download_failed, listOf(it.friendlyText()))) }
         }
     }
@@ -354,12 +360,16 @@ class DetailViewModel(
             if (inRange.size > targets.size) say(R.string.watch_msg_more_in_range, MAX_BULK_DOWNLOAD)
             val prefs = settings.settings.first()
             _messages.value = { it.getQuantityString(R.plurals.watch_msg_preparing_count, targets.size, targets.size) }
-            var queued = 0
-            for (ep in targets) {
-                downloads.download(anime, ep, prefs.downloadQuality, prefs.downloadWifiOnly)
-                    .onSuccess { queued++ }
-            }
-            _messages.value = { it.getQuantityString(R.plurals.watch_msg_queued_count, queued, queued) }
+            downloads.downloadBatch(anime, targets, prefs.downloadQuality, prefs.downloadWifiOnly)
+                .onSuccess { (outcome, count) ->
+                    _messages.value = { res ->
+                        when (outcome) {
+                            DownloadOutcome.SENT_TO_ADM -> res.getQuantityString(R.plurals.watch_msg_sent_adm_count, count, count)
+                            DownloadOutcome.QUEUED -> res.getQuantityString(R.plurals.watch_msg_queued_count, count, count)
+                        }
+                    }
+                }
+                .onFailure { e -> _messages.value = { res -> res.getString(R.string.common_download_failed, e.friendlyText()) } }
         }
     }
 

@@ -182,4 +182,9 @@
     <string name="pin_airing_channel_desc">你置顶的剧集倒计时</string>
     <string name="pin_airing_unavailable">播出时间未知或已过</string>
     <string name="watch_msg_quality_found">已找到 %1$s 画质</string>
+    <string name="watch_msg_sent_adm">第%1$s集已发送到 ADM</string>
+    <string name="watch_download_progress_speed">正在下载 %1$d%% • %2$s / %3$s · %4$s/秒</string>
+    <plurals name="watch_msg_sent_adm_count">
+        <item quantity="other">已将 %1$d 集发送到 ADM</item>
+    </plurals>
 </resources>

@@ -1959,8 +1959,19 @@ private fun DownloadRow(
                             val res = LocalContext.current.resources
                             val percent = (download.progress * 100).toInt()
                             val done = formatBytes(res, download.downloadedBytes)
-                            if (download.totalBytes > 0) stringResource(R.string.watch_download_progress_total, percent, done, formatBytes(res, download.totalBytes))
-                            else stringResource(R.string.watch_download_progress, percent, done)
+                            if (download.totalBytes > 0 && download.speedBytesPerSec > 0) {
+                                stringResource(
+                                    R.string.watch_download_progress_speed,
+                                    percent,
+                                    done,
+                                    formatBytes(res, download.totalBytes),
+                                    formatBytes(res, download.speedBytesPerSec),
+                                )
+                            } else if (download.totalBytes > 0) {
+                                stringResource(R.string.watch_download_progress_total, percent, done, formatBytes(res, download.totalBytes))
+                            } else {
+                                stringResource(R.string.watch_download_progress, percent, done)
+                            }
                         }
                     },
                     style = MaterialTheme.typography.bodyMedium,

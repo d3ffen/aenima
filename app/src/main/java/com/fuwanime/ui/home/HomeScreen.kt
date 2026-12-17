@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.res.stringResource
-import com.fuwanime.ui.settings.rememberRestoreFlow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material.icons.rounded.Restore
 import com.fuwanime.ui.components.FuwaSnackbarHost
@@ -157,7 +156,7 @@ fun HomeRoute(
     val vm: HomeViewModel = fuwaViewModel { c, _ ->
         HomeViewModel(
             c.animeRepository, c.libraryRepository, c.updateRepository, c.settingsStore,
-            c.networkStatus, c.backupRepository, c.mangaLibrary, c.mangaRepository, c.appInstaller,
+            c.networkStatus, c.mangaLibrary, c.mangaRepository, c.appInstaller,
         )
     }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -167,15 +166,7 @@ fun HomeRoute(
     LaunchedEffect(install) {
         if (install is HomeViewModel.Install.NeedsPermission) vm.permissionIntent()?.let { permissionLauncher.launch(it) }
     }
-    val showRestore by vm.showRestorePrompt.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.onOpened() }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val restore = rememberRestoreFlow(
-        vm.backup,
-        onRestored = { vm.dismissRestorePrompt() },
-        onMessage = { message -> scope.launch { snackbar.showSnackbar(message) } },
-    )
     Box(Modifier.fillMaxSize()) {
         HomeScreen(
             state = state,
@@ -185,19 +176,12 @@ fun HomeRoute(
             install = install,
             onInstallUpdate = vm::installUpdate,
             onDismissUpdate = vm::dismissUpdate,
-            showRestore = showRestore,
-            onRestore = restore,
-            onDismissRestore = { vm.dismissRestorePrompt() },
             onAnimeClick = onAnimeClick,
             onContinue = onContinue,
             onMangaContinue = onMangaContinue,
             onHideContinue = vm::hideFromContinue,
             onSchedule = onSchedule,
             onExplore = onExplore,
-        )
-        FuwaSnackbarHost(
-            snackbar,
-            Modifier.align(Alignment.BottomCenter).padding(bottom = LocalNavBarPadding.current),
         )
     }
 }
@@ -212,9 +196,6 @@ private fun HomeScreen(
     install: HomeViewModel.Install,
     onInstallUpdate: () -> Unit,
     onDismissUpdate: () -> Unit,
-    showRestore: Boolean,
-    onRestore: () -> Unit,
-    onDismissRestore: () -> Unit,
     onAnimeClick: OpenAnime,
     onContinue: (WatchHistoryEntity) -> Unit,
     onMangaContinue: (MangaHistoryEntity) -> Unit,
@@ -252,10 +233,6 @@ private fun HomeScreen(
                 item(key = "updateBanner") {
                     UpdateBanner(update, onClick = { showUpdateSheet = true }, onDismiss = onDismissUpdate)
                 }
-            }
-
-            if (showRestore) {
-                item(key = "restoreBanner") { RestoreBanner(onRestore, onDismissRestore) }
             }
 
             if (state.updates.total > 0) {
@@ -520,36 +497,6 @@ internal fun MangaContinueCard(entry: MangaHistoryEntity, onClick: () -> Unit, o
                         drawStopIndicator = {},
                         gapSize = 0.dp,
                     )
-                }
-            }
-        }
-    }
-}
-
-/** Tonal restore banner: tertiaryContainer card with a fully rounded filled-tonal action. */
-@Composable
-private fun RestoreBanner(onRestore: () -> Unit, onDismiss: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.padding(horizontal = 20.dp).padding(top = 12.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Restore, null, modifier = Modifier.size(24.dp))
-                Text(
-                    stringResource(R.string.browse_restore_prompt),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, stringResource(R.string.browse_restore_dismiss_cd), modifier = Modifier.size(18.dp))
-                }
-                FilledTonalButton(onClick = onRestore, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
-                    Text(stringResource(R.string.browse_restore), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

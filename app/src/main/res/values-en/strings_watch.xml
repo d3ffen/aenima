@@ -188,4 +188,10 @@
     <string name="pin_airing_channel_desc">Countdown for the episode you pinned</string>
     <string name="pin_airing_unavailable">The airing time is unknown or already past</string>
     <string name="watch_msg_quality_found">%1$s quality found</string>
+    <string name="watch_msg_sent_adm">Episode %1$s sent to ADM</string>
+    <string name="watch_download_progress_speed">Downloading %1$d%% • %2$s / %3$s · %4$s/s</string>
+    <plurals name="watch_msg_sent_adm_count">
+        <item quantity="one">%1$d episode sent to ADM</item>
+        <item quantity="other">%1$d episodes sent to ADM</item>
+    </plurals>
 </resources>

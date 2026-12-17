@@ -867,7 +867,17 @@ private fun DownloadList(
                             DownloadState.DONE -> formatBytes(LocalContext.current.resources, d.totalBytes)
                             DownloadState.QUEUED -> stringResource(R.string.mine_download_queued)
                             DownloadState.PAUSED -> stringResource(R.string.mine_download_paused)
-                            DownloadState.RUNNING -> stringResource(R.string.mine_download_running, (d.progress * 100).toInt(), formatBytes(res, d.downloadedBytes))
+                            DownloadState.RUNNING ->
+                                if (d.speedBytesPerSec > 0) {
+                                    stringResource(
+                                        R.string.mine_download_running_speed,
+                                        (d.progress * 100).toInt(),
+                                        formatBytes(res, d.downloadedBytes),
+                                        formatBytes(res, d.speedBytesPerSec),
+                                    )
+                                } else {
+                                    stringResource(R.string.mine_download_running, (d.progress * 100).toInt(), formatBytes(res, d.downloadedBytes))
+                                }
                             DownloadState.FAILED -> stringResource(R.string.mine_download_failed)
                         },
                         style = MaterialTheme.typography.labelSmall,

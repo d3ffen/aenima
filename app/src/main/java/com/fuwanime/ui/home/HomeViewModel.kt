@@ -1,7 +1,6 @@
 package com.fuwanime.ui.home
 
 import com.fuwanime.util.UiText
-import com.fuwanime.data.backup.BackupRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fuwanime.data.Anime
@@ -104,26 +103,10 @@ class HomeViewModel(
     private val updateRepository: UpdateRepository,
     private val settingsStore: SettingsStore,
     private val networkStatus: NetworkStatus,
-    val backup: BackupRepository,
     private val mangaLibrary: MangaLibrary,
     private val mangaRepository: MangaRepository,
     private val installer: AppInstaller? = null,
 ) : ViewModel() {
-
-    /** A fresh install (nothing watched or saved) gets one offer to restore a backup file. */
-    val showRestorePrompt: StateFlow<Boolean> =
-        combine(
-            library.allHistory,
-            library.favoriteList,
-            mangaLibrary.favorites,
-            mangaLibrary.continueReading,
-            settingsStore.backup,
-        ) { history, animeFavorites, mangaFavorites, mangaHistory, backup ->
-            history.isEmpty() && animeFavorites.isEmpty() && mangaFavorites.isEmpty() &&
-                mangaHistory.isEmpty() && !backup.promptDismissed
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-
-    fun dismissRestorePrompt() = viewModelScope.launch { settingsStore.dismissBackupPrompt() }
 
     /** Long-press/close action on the unified Lanjutkan shelf. */
     fun hideFromContinue(item: HomeContinue) = viewModelScope.launch {

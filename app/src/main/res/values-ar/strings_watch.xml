@@ -182,4 +182,9 @@
     <string name="pin_airing_channel_desc">عد تنازلي للحلقات المثبتة</string>
     <string name="pin_airing_unavailable">وقت العرض غير معروف بعد أو قد مضى</string>
     <string name="watch_msg_quality_found">تم العثور على الجودة %1$s</string>
+    <string name="watch_msg_sent_adm">أُرسلت الحلقة %1$s إلى ADM</string>
+    <string name="watch_download_progress_speed">جاري التنزيل %1$d%% • %2$s / %3$s · %4$s/ث</string>
+    <plurals name="watch_msg_sent_adm_count">
+        <item quantity="other">أُرسلت %1$d حلقة إلى ADM</item>
+    </plurals>
 </resources>

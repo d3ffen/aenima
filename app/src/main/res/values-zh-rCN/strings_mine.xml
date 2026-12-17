@@ -348,4 +348,10 @@
     <string name="nobar_room_code_cd">房间代码 %1$s</string>
     <string name="whats_new_body_3_6">• 备份与恢复现由 Rust 核心引擎校验
 • Otakudesu 页面由 Rust 核心引擎解析，更不易出错</string>
+    <string name="mine_download_threads">并行连接数</string>
+    <string name="mine_download_engine">下载引擎</string>
+    <string name="mine_download_engine_builtin">内置</string>
+    <string name="mine_download_engine_adm">ADM</string>
+    <string name="mine_download_engine_desc">ADM（高级下载管理器）接管链接并自行下载；这些下载不会显示在媒体库中，也无法在应用内离线观看。</string>
+    <string name="mine_download_running_speed">%1$d%% • %2$s · %3$s/秒</string>
 </resources>

@@ -348,4 +348,10 @@
     <string name="nobar_room_code_cd">رمز الغرفة %1$s</string>
     <string name="whats_new_body_3_6">• النسخ الاحتياطي والاستعادة يفحصهما الآن محرك Rust الأساسي
 • صفحات Otakudesu يقرأها محرك Rust الأساسي، وأكثر مقاومة للأخطاء</string>
+    <string name="mine_download_threads">اتصالات متوازية</string>
+    <string name="mine_download_engine">محرك التنزيل</string>
+    <string name="mine_download_engine_builtin">المدمج</string>
+    <string name="mine_download_engine_adm">ADM</string>
+    <string name="mine_download_engine_desc">يستلم ADM الرابط ويتولى التنزيل بنفسه؛ لا تظهر هذه التنزيلات في المكتبة ولا يمكن مشاهدتها دون اتصال من التطبيق.</string>
+    <string name="mine_download_running_speed">%1$d%% • %2$s · %3$s/ث</string>
 </resources>

@@ -354,4 +354,10 @@
     <string name="nobar_room_code_cd">Room code %1$s</string>
     <string name="whats_new_body_3_6">• Backup and restore are now checked by the Rust core engine
 • Otakudesu pages are read by the Rust core engine, more robust against errors</string>
+    <string name="mine_download_threads">Parallel connections</string>
+    <string name="mine_download_engine">Download engine</string>
+    <string name="mine_download_engine_builtin">Built-in</string>
+    <string name="mine_download_engine_adm">ADM</string>
+    <string name="mine_download_engine_desc">ADM (Advanced Download Manager) receives the link and downloads it itself; those downloads do not appear in the Library and cannot be watched offline from the app.</string>
+    <string name="mine_download_running_speed">%1$d%% • %2$s · %3$s/s</string>
 </resources>

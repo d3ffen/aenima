@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import android.net.Uri
 import com.fuwanime.data.Anime
 import com.fuwanime.data.DownloadItem
+import com.fuwanime.data.DownloadOutcome
 import com.fuwanime.data.DownloadRepository
 import com.fuwanime.data.SourceReliability
 import com.fuwanime.data.reliabilityKey
@@ -349,7 +350,13 @@ class PlayerViewModel(
         viewModelScope.launch {
             val wifiOnly = settings.value.downloadWifiOnly
             downloads.enqueue(anime, s.episode, source, wifiOnly)
-                .onSuccess { postMessage(if (wifiOnly) UiText(R.string.watch_msg_download_wifi) else UiText(R.string.watch_msg_download_started, listOf(source.quality))) }
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        DownloadOutcome.SENT_TO_ADM -> postMessage(UiText(R.string.watch_msg_sent_adm, listOf(s.episode.number)))
+                        DownloadOutcome.QUEUED ->
+                            postMessage(if (wifiOnly) UiText(R.string.watch_msg_download_wifi) else UiText(R.string.watch_msg_download_started, listOf(source.quality)))
+                    }
+                }
                 .onFailure { postMessage(UiText(R.string.common_download_failed, listOf(it.friendlyText()))) }
         }
     }

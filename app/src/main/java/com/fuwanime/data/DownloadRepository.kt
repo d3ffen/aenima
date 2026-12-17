@@ -5,20 +5,18 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
-import com.fuwanime.data.local.SettingsStore
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import com.fuwanime.R
-import com.fuwanime.util.localizedContext
 import com.fuwanime.data.local.DownloadDao
 import com.fuwanime.data.local.DownloadEntity
+import com.fuwanime.data.local.SettingsStore
 import com.fuwanime.data.remote.AnimeApiService
 import com.fuwanime.data.remote.AnimekompiSource
 import com.fuwanime.data.remote.RajadonghuaSource
-import com.fuwanime.data.remote.refererBaseFor
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.fuwanime.data.remote.isAnimekompiId
 import com.fuwanime.data.remote.isRajadonghuaId
+import com.fuwanime.data.remote.refererBaseFor
+import com.fuwanime.util.localizedContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,15 +24,28 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
 import java.io.File
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 enum class DownloadState { QUEUED, RUNNING, PAUSED, DONE, FAILED }
+
+/** What a download request did: queued in the app's own downloader, or handed to ADM. */
+enum class DownloadOutcome { QUEUED, SENT_TO_ADM }
+
+/** "builtin" = the app's parallel downloader; "adm" = hand the link to Advanced Download Manager. */
+const val DOWNLOAD_ENGINE_ADM = "adm"
 
 /**
  * DONE only when the file exists and, when the expected total is known, every byte arrived;
@@ -48,14 +59,21 @@ data class DownloadItem(
     val state: DownloadState,
     val downloadedBytes: Long,
     val totalBytes: Long,
+    /** Current download speed in bytes per second (0 when not known / finished). */
+    val speedBytesPerSec: Long = 0,
 ) {
     val progress: Float get() = if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
     val inProgress: Boolean get() = state == DownloadState.QUEUED || state == DownloadState.RUNNING || state == DownloadState.PAUSED
+    /** Seconds left at the current speed, or null when it cannot be estimated. */
+    val etaSeconds: Long?
+        get() = if (speedBytesPerSec > 0 && totalBytes > downloadedBytes) (totalBytes - downloadedBytes) / speedBytesPerSec else null
 }
 
 /**
- * Offline episodes. Files are fetched by the system DownloadManager (notification, retries and
- * background work for free) into the app's private Movies folder, and tracked in Room.
+ * Offline episodes. The app's own downloader ([ParallelDownloader]) fetches files into the app's private Movies
+ * folder — several HTTP Range connections per file, resumable from `*.partN`, a fresh link resolved for every
+ * attempt — tracked in Room. Rows with a positive `systemId` are older system-DownloadManager downloads and keep
+ * being tracked through DownloadManager.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DownloadRepository(
@@ -67,10 +85,43 @@ class DownloadRepository(
 ) {
     private val manager = context.getSystemService(DownloadManager::class.java)
 
+    private val downloader = ParallelDownloader(
+        OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build(),
+    )
+
+    /** Live progress of the own downloader, keyed by episodeId. */
+    private class Progress {
+        @Volatile var done: Long = 0
+        @Volatile var total: Long = 0
+        @Volatile var speed: Long = 0
+        private var lastBytes = 0L
+        private var lastAt = System.currentTimeMillis()
+
+        fun update(done: Long, total: Long) {
+            val now = System.currentTimeMillis()
+            if (now - lastAt >= SPEED_WINDOW_MS) {
+                speed = ((done - lastBytes) * 1000 / (now - lastAt)).coerceAtLeast(0)
+                lastBytes = done
+                lastAt = now
+            }
+            this.done = done
+            if (total > 0) this.total = total
+        }
+    }
+
+    private val active = ConcurrentHashMap<String, Progress>()
+    private val cancelled = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+
     /**
-     * One DownloadManager job at a time. Anime3rb's media host answers 503 to a burst, so queuing 11 episodes
-     * ("Download all") fired six parallel requests and every one that collided went to WAITING_TO_RETRY for
-     * minutes. The queue starts the next episode only after the current one finished or failed.
+     * One episode at a time. Anime3rb's media host answers 503 to a burst, so queuing 11 episodes
+     * ("Download all") fired six parallel jobs and every one that collided went to WAITING_TO_RETRY for minutes.
+     * The queue starts the next episode only after the current one finished or failed; within one episode
+     * [ParallelDownloader] uses several Range connections on the same link.
      */
     private data class QueuedDownload(
         val episodeId: String,
@@ -79,21 +130,36 @@ class DownloadRepository(
         /** Quality label chosen by the user, e.g. "480p"; the link is resolved for it when its turn comes. */
         val quality: String,
         val wifiOnly: Boolean,
-        val relative: String,
     )
 
     private val pending = java.util.concurrent.ConcurrentLinkedQueue<QueuedDownload>()
     private val pumpRunning = java.util.concurrent.atomic.AtomicBoolean(false)
 
     init {
-        // systemId 0 means "queued in memory"; after a process death those rows have no DownloadManager job behind
-        // them any more, so drop them instead of showing a download that can never finish.
+        // Pick up episodes that were still downloading when the process died: their *.partN files make the
+        // download resume from the bytes already on disk instead of starting over.
         appScope.launch(Dispatchers.IO) {
-            runCatching { dao.all().filter { it.systemId <= 0L }.forEach { dao.delete(it.episodeId) } }
+            runCatching {
+                for (row in dao.all()) {
+                    if (row.systemId > 0L || isContent(row.filePath)) continue // legacy rows: DownloadManager owns them
+                    val file = File(row.filePath)
+                    if (isComplete(file)) continue
+                    val show = Anime(id = row.animeId, title = row.animeTitle, poster = row.animePoster)
+                    val ep = Episode(
+                        id = row.episodeId,
+                        number = row.episodeNumber,
+                        title = row.episodeTitle,
+                        thumbnail = row.episodeThumbnail,
+                    )
+                    pending.removeIf { it.episodeId == row.episodeId }
+                    pending.add(QueuedDownload(row.episodeId, show, ep, row.quality, wifiOnly = false))
+                }
+                if (pending.isNotEmpty()) startPump()
+            }
         }
     }
 
-    /** All downloads with live progress; polls the system once a second while anything is in flight. */
+    /** All downloads with live progress; polls once a second while anything is in flight. */
     val downloads: Flow<List<DownloadItem>> = dao.observeAll()
         .flatMapLatest { rows ->
             flow {
@@ -121,8 +187,8 @@ class DownloadRepository(
         dao.get(episodeId)?.let(::status)?.takeIf { it.state == DownloadState.DONE }
     }
 
-    /** Resolves the stream links and queues the source closest to [preferredHeight]. */
-    suspend fun download(show: Anime, episode: Episode, preferredHeight: Int, wifiOnly: Boolean): Result<Unit> {
+    /** Resolves the stream links and queues (or hands to ADM) the source closest to [preferredHeight]. */
+    suspend fun download(show: Anime, episode: Episode, preferredHeight: Int, wifiOnly: Boolean): Result<DownloadOutcome> {
         val stream = anime.stream(episode.id).getOrElse { return Result.failure(it) }
         val source = stream.sources.closestTo(preferredHeight)
             ?: return Result.failure(IllegalStateException(localizedContext(context).getString(R.string.system_download_no_source)))
@@ -132,12 +198,22 @@ class DownloadRepository(
         return enqueue(show, merged, source, wifiOnly)
     }
 
-    suspend fun enqueue(show: Anime, episode: Episode, source: StreamSource, wifiOnly: Boolean): Result<Unit> =
+    suspend fun enqueue(show: Anime, episode: Episode, source: StreamSource, wifiOnly: Boolean): Result<DownloadOutcome> =
         withContext(Dispatchers.IO) {
+            if (settings.settings.first().downloadEngine == DOWNLOAD_ENGINE_ADM) {
+                val sent = AdmDownload.send(
+                    context,
+                    source.url,
+                    episodeFileName(show.title, episode.number, source.quality),
+                    headersFor(episode.id, source.url),
+                )
+                return@withContext if (sent) Result.success(DownloadOutcome.SENT_TO_ADM)
+                else Result.failure(IllegalStateException(localizedContext(context).getString(R.string.system_download_no_adm)))
+            }
             runCatching {
                 dao.get(episode.id)?.let { existing ->
                     val current = status(existing)
-                    if (current.inProgress || current.state == DownloadState.DONE) return@runCatching
+                    if (current.inProgress || current.state == DownloadState.DONE) return@runCatching DownloadOutcome.QUEUED
                     removeFiles(existing)
                 }
                 // One folder per anime, files named by episode so they list in order.
@@ -146,49 +222,76 @@ class DownloadRepository(
                     ?: error(localizedContext(context).getString(R.string.system_download_no_storage))
                 val target = File(dir, relative)
                 target.parentFile?.mkdirs()
-                target.delete()
+                deleteDownloadFiles(target)
 
-                val entity = DownloadEntity(
-                    episodeId = episode.id,
-                    animeId = show.id,
-                    animeTitle = show.title,
-                    animePoster = show.poster,
-                    episodeNumber = episode.number,
-                    episodeTitle = episode.title,
-                    episodeThumbnail = episode.thumbnail,
-                    quality = source.quality,
-                    systemId = 0L, // 0 = waiting in [pending], nothing handed to DownloadManager yet
-                    filePath = target.absolutePath,
-                    createdAt = System.currentTimeMillis(),
+                dao.upsert(
+                    DownloadEntity(
+                        episodeId = episode.id,
+                        animeId = show.id,
+                        animeTitle = show.title,
+                        animePoster = show.poster,
+                        episodeNumber = episode.number,
+                        episodeTitle = episode.title,
+                        episodeThumbnail = episode.thumbnail,
+                        quality = source.quality,
+                        systemId = 0L, // 0 = the app's own downloader / waiting in [pending]
+                        filePath = target.absolutePath,
+                        createdAt = System.currentTimeMillis(),
+                    ),
                 )
-                dao.upsert(entity)
                 pending.removeIf { it.episodeId == episode.id }
-                pending.add(QueuedDownload(episode.id, show, episode, source.quality, wifiOnly, relative))
+                pending.add(QueuedDownload(episode.id, show, episode, source.quality, wifiOnly))
                 startPump()
+                DownloadOutcome.QUEUED
             }
         }
 
-    /** A DownloadManager request for one resolved source; headers follow the host of that URL. */
-    private fun buildRequest(show: Anime, episode: Episode, source: StreamSource, wifiOnly: Boolean, relative: String): DownloadManager.Request {
-        val request = DownloadManager.Request(Uri.parse(source.url))
-            .addRequestHeader("User-Agent", AnimeApiService.USER_AGENT)
-        val streamUrl = source.url.toHttpUrlOrNull()
-        if (streamUrl != null && isAnimekompiId(episode.id)) {
-            refererBaseFor(streamUrl, AnimekompiSource.BASE, anime.animekompiBase)?.let {
-                request.addRequestHeader("Referer", "$it/")
-                request.addRequestHeader("Origin", it)
+    /**
+     * "Download all" / a range: in the built-in engine each episode is queued in order (the queue runs them one at a
+     * time); in the ADM engine the links are resolved here and added to ADM in one batch intent.
+     */
+    suspend fun downloadBatch(
+        show: Anime,
+        episodes: List<Episode>,
+        preferredHeight: Int,
+        wifiOnly: Boolean,
+    ): Result<Pair<DownloadOutcome, Int>> = withContext(Dispatchers.IO) {
+        if (settings.settings.first().downloadEngine == DOWNLOAD_ENGINE_ADM) {
+            val urls = mutableListOf<String>()
+            for (ep in episodes) {
+                val source = runCatching { anime.stream(ep.id).getOrNull() }.getOrNull()
+                    ?.sources?.closestTo(preferredHeight) ?: continue
+                urls.add(source.url)
             }
-        } else if (streamUrl != null && isRajadonghuaId(episode.id)) {
-            refererBaseFor(streamUrl, RajadonghuaSource.BASE, anime.rajadonghuaBase)
-                ?.let { request.addRequestHeader("Referer", "$it/") }
+            if (urls.isEmpty()) return@withContext Result.failure(
+                IllegalStateException(localizedContext(context).getString(R.string.system_download_no_source)),
+            )
+            val sent = AdmDownload.sendBatch(context, urls, emptyList())
+            return@withContext if (sent) Result.success(DownloadOutcome.SENT_TO_ADM to urls.size)
+            else Result.failure(IllegalStateException(localizedContext(context).getString(R.string.system_download_no_adm)))
         }
-        return request
-            .setTitle(localizedContext(context).getString(R.string.system_download_title, show.title, episode.number))
-            .setDescription("FuwaNime • ${source.quality}")
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_MOVIES, relative)
-            .setAllowedOverMetered(!wifiOnly)
-            .setAllowedOverRoaming(!wifiOnly)
+        var queued = 0
+        for (ep in episodes) {
+            if (download(show, ep, preferredHeight, wifiOnly).isSuccess) queued++
+        }
+        Result.success(DownloadOutcome.QUEUED to queued)
+    }
+
+    /** Request headers for a stream URL: the app's User-Agent plus the Referer some hosts require. */
+    private fun headersFor(episodeId: String, url: String): List<Pair<String, String>> {
+        val headers = mutableListOf("User-Agent" to AnimeApiService.USER_AGENT)
+        val streamUrl = url.toHttpUrlOrNull() ?: return headers
+        if (isAnimekompiId(episodeId)) {
+            refererBaseFor(streamUrl, AnimekompiSource.BASE, anime.animekompiBase)?.let {
+                headers.add("Referer" to "$it/")
+                headers.add("Origin" to it)
+            }
+        } else if (isRajadonghuaId(episodeId)) {
+            refererBaseFor(streamUrl, RajadonghuaSource.BASE, anime.rajadonghuaBase)?.let {
+                headers.add("Referer" to "$it/")
+            }
+        }
+        return headers
     }
 
     /** Starts the serial queue worker if it is not already running. */
@@ -210,44 +313,61 @@ class DownloadRepository(
 
     private suspend fun runQueued(item: QueuedDownload) {
         val row = dao.get(item.episodeId) ?: return // cancelled while queued
-        val current = status(row)
-        if (current.state == DownloadState.DONE || current.entity.systemId > 0L) return
-        // Resolve now, not when it was queued: the catalogue's media links carry an expiry, and a long queue would
-        // hand DownloadManager stale URLs for the episodes at the back.
-        val stream = runCatching { anime.stream(item.episodeId).getOrNull() }.getOrNull()
-        val wanted = item.quality.filter { it.isDigit() }.toIntOrNull() ?: 0
-        val source = stream?.sources?.closestTo(wanted) ?: stream?.sources?.firstOrNull()
-        if (source == null) {
-            // Nothing playable: do not leave a row stuck as "queued" forever — drop it so the user can retry.
-            runCatching { dao.delete(item.episodeId) }
-            return
+        if (isContent(row.filePath)) return
+        val target = File(row.filePath)
+        if (isComplete(target)) return
+        val threads = settings.settings.first().downloadThreads
+        val ok = try {
+            downloadWithRetries(item, target, threads)
+        } catch (e: CancellationException) {
+            false
         }
-        val request = runCatching { buildRequest(item.show, item.episode, source, item.wifiOnly, item.relative) }.getOrNull()
-        val id = request?.let { runCatching { manager.enqueue(it) }.getOrNull() } ?: run {
+        active.remove(item.episodeId)
+        if (!ok && cancelled.remove(item.episodeId).not()) {
+            // Gave up after retries: drop the row and its parts instead of leaving a queue entry that never moves.
             runCatching { dao.delete(item.episodeId) }
-            return
-        }
-        dao.upsert(row.copy(systemId = id, quality = source.quality))
-        while (true) {
-            delay(1_000)
-            val cur = dao.get(item.episodeId) ?: return // deleted while downloading
-            if (cur.systemId != id) return
-            val state = status(cur).state
-            if (state == DownloadState.DONE || state == DownloadState.FAILED) return
-            if (state == DownloadState.PAUSED && pauseReason(id) != DownloadManager.PAUSED_WAITING_TO_RETRY) {
-                return // waiting for Wi-Fi / network: do not hold the whole queue behind it
-            }
+            deleteDownloadFiles(target)
+        } else if (!ok) {
+            // The user cancelled: the row and files are already gone, clean up any late write.
+            deleteDownloadFiles(target)
         }
     }
 
-    private fun pauseReason(systemId: Long): Int =
-        runCatching {
-            manager.query(DownloadManager.Query().setFilterById(systemId))?.use { c ->
-                if (c.moveToFirst()) c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)) else -1
-            } ?: -1
-        }.getOrDefault(-1)
+    /**
+     * Downloads [target] for [item], resolving a fresh link before every attempt (signed links expire) and resuming
+     * from the `*.partN` files the previous attempt left behind. Returns true only when the file is complete.
+     */
+    private suspend fun downloadWithRetries(item: QueuedDownload, target: File, threads: Int): Boolean {
+        val wanted = item.quality.filter { it.isDigit() }.toIntOrNull() ?: 0
+        for (attempt in 0 until MAX_ATTEMPTS) {
+            if (item.episodeId in cancelled) return false
+            val stream = runCatching { anime.stream(item.episodeId).getOrNull() }.getOrNull()
+            val source = stream?.sources?.closestTo(wanted) ?: stream?.sources?.firstOrNull()
+            if (source == null) {
+                delay(1_000L * (attempt + 1))
+                continue
+            }
+            val progress = Progress().also { active[item.episodeId] = it }
+            val outcome = downloader.download(
+                url = source.url,
+                headers = headersFor(item.episodeId, source.url).associate { it.first to it.second },
+                target = target,
+                connections = threads,
+            ) { done, total ->
+                if (item.episodeId in cancelled) throw CancellationException("download cancelled")
+                progress.update(done, total)
+            }
+            active.remove(item.episodeId)
+            if (outcome is ParallelDownloader.Outcome.Done && isComplete(target)) return true
+            val failed = outcome as? ParallelDownloader.Outcome.Failed
+            if (failed != null && !failed.retryable) return false
+            delay(1_500L * (attempt + 1))
+        }
+        return false
+    }
 
     suspend fun delete(episodeId: String) = withContext(Dispatchers.IO) {
+        cancelled.add(episodeId)
         pending.removeIf { it.episodeId == episodeId }
         dao.get(episodeId)?.let(::removeFiles)
         dao.delete(episodeId)
@@ -255,28 +375,35 @@ class DownloadRepository(
 
     /** Cancels every download, deletes its files, and clears the tracking table. */
     suspend fun clearAll() = withContext(Dispatchers.IO) {
+        val rows = dao.all()
+        rows.forEach { cancelled.add(it.episodeId) }
         pending.clear()
-        dao.all().forEach(::removeFiles)
+        rows.forEach(::removeFiles)
         dao.clear()
     }
 
     /** Like [clearAll] but leaves episodes moved into the user's picked folder alone (storage screen). */
     suspend fun clearAppFolder() = withContext(Dispatchers.IO) {
+        val rows = dao.all().filterNot { isUserPickedDocument(it.filePath) }
+        rows.forEach { cancelled.add(it.episodeId) }
         pending.clear()
-        dao.all().filterNot { isUserPickedDocument(it.filePath) }.forEach { removeFiles(it); dao.delete(it.episodeId) }
+        rows.forEach { removeFiles(it); dao.delete(it.episodeId) }
     }
 
     private fun removeFiles(entity: DownloadEntity) {
-        runCatching { manager.remove(entity.systemId) }
-        if (isContent(entity.filePath)) runCatching { DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(entity.filePath)) }
-        else File(entity.filePath).delete()
+        if (entity.systemId > 0L) runCatching { manager.remove(entity.systemId) }
+        if (isContent(entity.filePath)) {
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(entity.filePath)) }
+        } else {
+            deleteDownloadFiles(File(entity.filePath))
+        }
     }
 
     private val moving = java.util.Collections.synchronizedSet(HashSet<String>())
 
     /**
-     * Moves a finished episode from the app folder into the folder picked in settings (DownloadManager can only write to
-     * the app folder). On any failure the file stays where it is, so nothing is lost.
+     * Moves a finished episode from the app folder into the folder picked in settings. On any failure the file stays
+     * where it is, so nothing is lost.
      */
     private suspend fun relocate(entity: DownloadEntity) = withContext(Dispatchers.IO) {
         val folder = settings.settings.first().downloadFolder ?: return@withContext
@@ -306,31 +433,57 @@ class DownloadRepository(
         } ?: -1L
     }.getOrDefault(-1L)
 
+    /** True when the file is there and no `*.part*` leftover says a download is still incomplete. */
+    private fun isComplete(file: File): Boolean =
+        file.exists() && file.length() > 0 && partFiles(file).isEmpty() && !singlePartFile(file).exists()
+
+    private fun singlePartFile(file: File): File = File(file.parentFile, file.name + ".part")
+
+    private fun partialBytes(file: File): Long =
+        partFiles(file).sumOf { it.length() } + singlePartFile(file).takeIf { it.exists() }?.length().let { it ?: 0L }
+
     private fun status(entity: DownloadEntity): DownloadItem {
-        if (entity.systemId <= 0L) return DownloadItem(entity, DownloadState.QUEUED, 0, 0)
         if (isContent(entity.filePath)) {
             val size = contentSize(entity.filePath)
             return DownloadItem(entity, if (size > 0) DownloadState.DONE else DownloadState.FAILED, size.coerceAtLeast(0), size.coerceAtLeast(0))
         }
-        val file = File(entity.filePath)
-        manager.query(DownloadManager.Query().setFilterById(entity.systemId))?.use { c ->
-            if (c.moveToFirst()) {
-                val done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                val state = when (c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
-                    DownloadManager.STATUS_PENDING -> DownloadState.QUEUED
-                    DownloadManager.STATUS_RUNNING -> DownloadState.RUNNING
-                    DownloadManager.STATUS_PAUSED -> DownloadState.PAUSED
-                    DownloadManager.STATUS_SUCCESSFUL -> doneState(file.exists(), done, total)
-                    else -> DownloadState.FAILED
-                }
-                return DownloadItem(entity, state, done, total)
-            }
+        active[entity.episodeId]?.let { p ->
+            val state = if (p.total > 0 && p.done >= p.total) DownloadState.DONE else DownloadState.RUNNING
+            return DownloadItem(entity, state, p.done, p.total, p.speed)
         }
-        // The system forgets finished downloads after a while; the file on disk is the source of truth.
-        val size = if (file.exists()) file.length() else 0L
-        return DownloadItem(entity, if (size > 0) DownloadState.DONE else DownloadState.FAILED, size, size)
+        val file = File(entity.filePath)
+        if (entity.systemId > 0L) {
+            // Legacy rows from the system DownloadManager (1.0.7 and earlier).
+            manager.query(DownloadManager.Query().setFilterById(entity.systemId))?.use { c ->
+                if (c.moveToFirst()) {
+                    val done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    val state = when (c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
+                        DownloadManager.STATUS_PENDING -> DownloadState.QUEUED
+                        DownloadManager.STATUS_RUNNING -> DownloadState.RUNNING
+                        DownloadManager.STATUS_PAUSED -> DownloadState.PAUSED
+                        DownloadManager.STATUS_SUCCESSFUL -> doneState(file.exists(), done, total)
+                        else -> DownloadState.FAILED
+                    }
+                    return DownloadItem(entity, state, done, total)
+                }
+            }
+            // The system forgets finished downloads after a while; the file on disk is the source of truth.
+            val size = if (file.exists()) file.length() else 0L
+            return DownloadItem(entity, if (size > 0) DownloadState.DONE else DownloadState.FAILED, size, size)
+        }
+        // Own downloader row.
+        if (isComplete(file)) {
+            val size = file.length()
+            return DownloadItem(entity, DownloadState.DONE, size, size)
+        }
+        return DownloadItem(entity, DownloadState.QUEUED, partialBytes(file), 0)
     }
 
     private fun safeName(value: String) = value.replace(Regex("[^A-Za-z0-9._-]"), "_")
+
+    private companion object {
+        const val MAX_ATTEMPTS = 4
+        const val SPEED_WINDOW_MS = 500L
+    }
 }

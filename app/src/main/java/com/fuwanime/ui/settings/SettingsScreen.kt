@@ -68,6 +68,7 @@ import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Info
@@ -129,6 +130,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.fuwanime.BuildConfig
 import com.fuwanime.FuwaApp
+import com.fuwanime.data.AdmDownload
+import com.fuwanime.data.DOWNLOAD_ENGINE_ADM
 import com.fuwanime.data.DownloadRepository
 import com.fuwanime.data.LibraryRepository
 import com.fuwanime.data.manga.MangaDownloadRepository
@@ -201,6 +204,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourc
     var showWhatsNew by remember { mutableStateOf(false) }
     val backupPrefs by vm.backupPrefs.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val admInstalled = remember { AdmDownload.isInstalled(context) }
     val res = context.resources
     val say: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
     val aniList = remember { (context.applicationContext as FuwaApp).container.aniListSync }
@@ -562,6 +566,32 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourc
             item {
                 ChoiceRow(Icons.Rounded.Download, stringResource(R.string.mine_download_quality), listOf(360, 480, 720, 1080), s.downloadQuality, { "${it}p" }) {
                     vm.update { setDownloadQuality(it) }
+                }
+            }
+            item {
+                ChoiceRow(Icons.Rounded.Speed, stringResource(R.string.mine_download_threads), listOf(1, 2, 4, 6, 8), s.downloadThreads, { "$it" }) {
+                    vm.update { setDownloadThreads(it) }
+                }
+            }
+            if (admInstalled) {
+                item {
+                    val builtin = stringResource(R.string.mine_download_engine_builtin)
+                    val adm = stringResource(R.string.mine_download_engine_adm)
+                    ChoiceRow(
+                        Icons.Rounded.Download,
+                        stringResource(R.string.mine_download_engine),
+                        listOf("builtin", DOWNLOAD_ENGINE_ADM),
+                        s.downloadEngine,
+                        { if (it == DOWNLOAD_ENGINE_ADM) adm else builtin },
+                    ) {
+                        vm.update { setDownloadEngine(it) }
+                    }
+                    Text(
+                        stringResource(R.string.mine_download_engine_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    )
                 }
             }
             item {

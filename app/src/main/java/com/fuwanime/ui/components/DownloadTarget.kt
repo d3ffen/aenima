@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fuwanime.FuwaApp
 import com.fuwanime.R
+import com.fuwanime.data.DOWNLOAD_ENGINE_ADM
 import com.fuwanime.ui.settings.folderName
 import kotlinx.coroutines.launch
 
@@ -88,5 +89,9 @@ fun rememberDownloadGate(): (action: () -> Unit) -> Unit {
             dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
     }
-    return { action -> if (settings?.downloadAsk == false) action() else { always = false; pending = action } }
+    // ADM picks its own folder, and an untracked hand-off has nothing to ask; "always" also skips the dialog.
+    return { action ->
+        if (settings?.downloadAsk == false || settings?.downloadEngine == DOWNLOAD_ENGINE_ADM) action()
+        else { always = false; pending = action }
+    }
 }

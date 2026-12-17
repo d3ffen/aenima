@@ -182,4 +182,9 @@
     <string name="pin_airing_channel_desc">Hitung mundur episode yang kamu pin</string>
     <string name="pin_airing_unavailable">Waktu tayang belum diketahui atau sudah lewat</string>
     <string name="watch_msg_quality_found">Kualitas %1$s ditemukan</string>
+    <string name="watch_msg_sent_adm">Episode %1$s dikirim ke ADM</string>
+    <string name="watch_download_progress_speed">Mengunduh %1$d%% • %2$s / %3$s · %4$s/dtk</string>
+    <plurals name="watch_msg_sent_adm_count">
+        <item quantity="other">%1$d episode dikirim ke ADM</item>
+    </plurals>
 </resources>

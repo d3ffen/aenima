@@ -39,11 +39,8 @@ import androidx.lifecycle.lifecycleScope
 import com.fuwanime.data.appContentVisible
 import com.fuwanime.data.local.ThemeMode
 import androidx.navigation.compose.rememberNavController
-import com.fuwanime.ui.legal.AgeGateScreen
-import com.fuwanime.ui.legal.FirstRunScreen
 import com.fuwanime.ui.legal.WhatsNewAction
 import com.fuwanime.ui.legal.WhatsNewDialog
-import com.fuwanime.ui.legal.shouldShowFirstRun
 import com.fuwanime.ui.legal.whatsNewAction
 import androidx.lifecycle.withResumed
 import com.fuwanime.ui.lock.AppLockAuth
@@ -63,6 +60,7 @@ import com.fuwanime.ui.player.PipController
 import com.fuwanime.ui.theme.FuwaTheme
 import com.fuwanime.data.notify.AppUpdateWorker
 import com.fuwanime.util.localizedContext
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -100,21 +98,23 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) intent?.let(::handleAniListRedirect)
         val store = (application as FuwaApp).container.settingsStore
         val settingsFlow = store.settings
-        val ageFlow = store.ageConfirmed
         val onboardingFlow = store.onboarding
         // Existing installs are marked before the first frame reads the flags, so they never see the first run.
         val migrated = mutableStateOf(false)
         lifecycleScope.launch {
-            runCatching { store.migrateExistingInstall() } // a failed write must not leave the screen blank
+            runCatching {
+                store.migrateExistingInstall()
+                // Ænima opens straight on the catalogue: no age gate and no onboarding screens on a fresh install.
+                if (!store.ageConfirmed.first()) store.confirmAge()
+                if (store.onboarding.first().firstRunDone != true) store.completeFirstRun(BuildConfig.VERSION_CODE)
+            }
             migrated.value = true
         }
 
         setContent {
             val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = null)
-            val ageConfirmed by ageFlow.collectAsStateWithLifecycle(initialValue = null)
             // Wait for persisted settings so the first frame already uses the right theme.
             val current = settings ?: return@setContent
-            val confirmed = ageConfirmed ?: return@setContent
             if (!migrated.value) return@setContent
             val onboarding by onboardingFlow.collectAsStateWithLifecycle(initialValue = null)
             val flags = onboarding ?: return@setContent
@@ -132,16 +132,14 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            // The notification permission is asked in step 3 of the first run, not here.
-            val showFirstRun = shouldShowFirstRun(confirmed, flags.firstRunDone, flags.lastSeenVersionCode)
-            val showWhatsNew = confirmed && !showFirstRun &&
+            val showWhatsNew =
                 whatsNewAction(BuildConfig.VERSION_CODE, flags.lastSeenVersionCode, fresh = false) == WhatsNewAction.Show
 
             // A crash report is offered once, and only after the age gate is cleared.
             val crashStore = (application as FuwaApp).crashStore
             var crashReport by remember { mutableStateOf<String?>(null) }
-            LaunchedEffect(confirmed) {
-                if (confirmed) crashReport = withContext(Dispatchers.IO) { crashStore.pending() }
+            LaunchedEffect(Unit) {
+                crashReport = withContext(Dispatchers.IO) { crashStore.pending() }
             }
 
             val locked by appLock.locked.collectAsStateWithLifecycle()
@@ -154,34 +152,18 @@ class MainActivity : ComponentActivity() {
             FuwaTheme(current) {
                 CompositionLocalProvider(LocalPipController provides pip, LocalAppLock provides appLock, LocalAppLockAuth provides lockAuth) {
                     if (appContentVisible(locked, pip.isInPip.value)) {
-                        if (confirmed && showFirstRun) {
-                            FirstRunScreen(store) {
-                                // fresh install: remember the version without showing "Yang baru"
-                                scope.launch {
-                                    if (whatsNewAction(BuildConfig.VERSION_CODE, null, fresh = true) == WhatsNewAction.SilentMark) {
-                                        store.completeFirstRun(BuildConfig.VERSION_CODE)
-                                    }
-                                }
-                            }
-                        } else if (confirmed) {
-                            androidx.compose.foundation.layout.Box {
-                                FuwaNavHost(
-                                    nav = nav,
-                                    initialTarget = pendingTarget.value,
-                                    onInitialTargetConsumed = { pendingTarget.value = null },
-                                )
-                            }
-                            if (showWhatsNew && crashReport == null) {
-                                WhatsNewDialog { scope.launch { store.setLastSeenVersionCode(BuildConfig.VERSION_CODE) } }
-                            }
-                            crashReport?.let { r ->
-                                CrashReportDialog(r) { crashReport = null; scope.launch(Dispatchers.IO) { crashStore.markSeen() } }
-                            }
-                        } else {
-                            AgeGateScreen(
-                                onConfirm = { scope.launch { store.confirmAge() } },
-                                onExit = { finish() },
+                        androidx.compose.foundation.layout.Box {
+                            FuwaNavHost(
+                                nav = nav,
+                                initialTarget = pendingTarget.value,
+                                onInitialTargetConsumed = { pendingTarget.value = null },
                             )
+                        }
+                        if (showWhatsNew && crashReport == null) {
+                            WhatsNewDialog { scope.launch { store.setLastSeenVersionCode(BuildConfig.VERSION_CODE) } }
+                        }
+                        crashReport?.let { r ->
+                            CrashReportDialog(r) { crashReport = null; scope.launch(Dispatchers.IO) { crashStore.markSeen() } }
                         }
                     }
                     // Not drawn in the PiP window, so a video playing there is never hidden.

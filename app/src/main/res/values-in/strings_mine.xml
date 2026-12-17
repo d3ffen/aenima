@@ -348,4 +348,10 @@
     <string name="nobar_room_code_cd">Kode ruangan %1$s</string>
     <string name="whats_new_body_3_6">• Cadangan dan pemulihan data kini diperiksa oleh mesin inti Rust
 • Halaman Otakudesu dibaca oleh mesin inti Rust, lebih tahan error</string>
+    <string name="mine_download_threads">Koneksi paralel</string>
+    <string name="mine_download_engine">Mesin unduhan</string>
+    <string name="mine_download_engine_builtin">Bawaan</string>
+    <string name="mine_download_engine_adm">ADM</string>
+    <string name="mine_download_engine_desc">ADM (Advanced Download Manager) menerima tautan dan menanganinya sendiri; unduhan ini tidak muncul di Perpustakaan dan tidak bisa ditonton offline dari aplikasi.</string>
+    <string name="mine_download_running_speed">%1$d%% • %2$s · %3$s/dtk</string>
 </resources>
