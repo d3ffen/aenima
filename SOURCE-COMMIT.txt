@@ -1,21 +1,26 @@
-Ænima 1.0.7-ar — source snapshot + signed universal APK
+Ænima 1.0.8-ar — source snapshot + signed universal APK
 =======================================================
-Version : 1.0.7-ar (versionCode 8), applicationId com.aniarab.app, label "aenima"
-APK     : aenima-1.0.7-ar.apk  (7,576,497 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
-SHA-256 : 5d121d26cb2267a923ac8c0d5081d581ddc47889e7880caf03c244048dead25c
+Version : 1.0.8-ar (versionCode 9), applicationId com.aniarab.app, label "aenima"
+APK     : aenima-1.0.8-ar.apk  (7,575,957 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
+SHA-256 : c4495d453912f7f19399e503d6ce5e1e05d281c23559d8576236e02a36b8eeea
+
+Changes in 1.0.8-ar:
+  * built-in downloader: parallel HTTP Range connections (1/2/4/6/8, default 4), resume from *.partN after a
+    process death, fresh signed link before every retry, download speed in Library / player; one episode at a time
+  * Settings: "Parallel connections" and "Download engine" (Built-in / ADM, shown when ADM is installed)
+  * ADM (Advanced Download Manager) hand-off: single episode via AEditor intent, "Download all" via batch
+    ACTION_LIST_ADD; manifest <queries> for com.dv.adm, com.dv.adm.pay, com.dv.get, com.dv.get.pro
+  * fresh install opens straight on Home — the age gate and the onboarding screens are gone
+  * Home: "Used fuwanime before? Restore..." banner removed
 
 Changes in 1.0.7-ar:
-  * downloads are queued one at a time (Anime3rb's media host answers 503 to a burst; "Download all" no longer
-    fires several DownloadManager jobs at once and no longer sits in WAITING_TO_RETRY)
-  * each download's signed media link is resolved when its turn comes, not when it was queued
-  * queued rows show as queued, are dropped on start if the process died, and are removed when nothing resolves
-  * delete / clear-all also empties the queue
+  * downloads queued one at a time; signed link resolved at the start of each download
 
 Changes in 1.0.6-ar:
-  * "Most popular" rail is Anime3rb only; single-flight of /api/v1/home; 503/429 retry
+  * "Most popular" rail Anime3rb only; single-flight /api/v1/home; 503/429 retry
 
 Changes in 1.0.5-ar:
-  * Now Airing rail from Anime3rb catalog:seasonal; new rails Top rated, Classics, Recently added;
+  * Now Airing rail from Anime3rb catalog:seasonal; rails Top rated, Classics, Recently added;
     Latest Episodes rail from Anime3rb latest_videos
 
-Build recipe: VERSION_CODE=8 VERSION_NAME=1.0.7-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
+Build recipe: VERSION_CODE=9 VERSION_NAME=1.0.8-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
