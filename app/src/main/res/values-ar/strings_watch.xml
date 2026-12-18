@@ -83,6 +83,7 @@
     <string name="watch_unlock">فتح القفل</string>
     <string name="watch_fit">ملاءمة الشاشة</string>
     <string name="watch_fill">تعبئة الشاشة</string>
+    <string name="watch_next_countdown">الحلقة التالية خلال %1$d ث</string>
     <string name="watch_up_next">التالي</string>
     <string name="watch_play_countdown">تشغيل (%1$d)</string>
     <string name="watch_play_now">تشغيل الآن</string>

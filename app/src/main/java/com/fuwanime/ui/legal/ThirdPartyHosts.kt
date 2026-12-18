@@ -4,8 +4,8 @@ import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.fuwanime.R
 
-/** Support page opened from the top bar and the Settings donation card. TODO(aniarab): point at the fork owner's own support page or hide the card. */
-const val TRAKTEER_URL = "https://github.com/d3ffen/aniarab"
+/** Support page opened from the heart icon in the Home top bar and the Settings support card. */
+const val TRAKTEER_URL = "https://d3ffen.github.io/aenima/#download"
 
 /** One purpose-labelled group of domains the app contacts. */
 class HostGroup(@StringRes val label: Int, val domains: List<String>)

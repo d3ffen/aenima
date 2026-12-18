@@ -8,7 +8,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "id", application = android.app.Application::class)
+@Config(sdk = [35], qualifiers = "en", application = android.app.Application::class)
 class NotifyGroupTest {
-    @Test fun summaryTitle_three() = assertEquals("3 episode baru", groupSummaryTitle(testResources(), 3))
+    @Test fun summaryTitle_three() = assertEquals("3 new episodes", groupSummaryTitle(testResources(), 3))
 }

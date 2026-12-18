@@ -14,7 +14,7 @@ fun WhatsNewDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.whats_new_title, BuildConfig.VERSION_NAME)) },
-        text = { Text(stringResource(R.string.whats_new_body_1_0_10)) },
+        text = { Text(stringResource(R.string.whats_new_body_current)) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.mine_close)) } },
     )
 }

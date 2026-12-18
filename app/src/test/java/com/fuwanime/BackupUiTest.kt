@@ -16,24 +16,24 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "id", application = Application::class)
+@Config(sdk = [35], qualifiers = "en", application = Application::class)
 class BackupUiTest {
     private val utc = TimeZone.getTimeZone("UTC")
     private val id = Locale("id")
     private val at = Calendar.getInstance(utc).apply { clear(); set(2026, Calendar.NOVEMBER, 7, 14, 5) }.timeInMillis
 
     @Test fun folderErrorCodeWins() =
-        assertEquals("Folder tidak bisa diakses — pilih ulang", backupStatusLabel(testResources(), BackupPrefs("uri", true, at, "folder", false), utc, id))
+        assertEquals("Folder is not accessible — pick it again", backupStatusLabel(testResources(), BackupPrefs("uri", true, at, "folder", false), utc, id))
 
     @Test fun otherErrorCodeCarriesDetail() =
-        assertEquals("Gagal mencadangkan: disk penuh", backupErrorLabel(testResources(), "other:disk penuh"))
+        assertEquals("Backup failed: disk penuh", backupErrorLabel(testResources(), "other:disk penuh"))
 
     @Test fun legacySavedMessageIsShownAsIs() =
         assertEquals("Folder tidak bisa diakses — pilih ulang", backupErrorLabel(testResources(), "Folder tidak bisa diakses — pilih ulang"))
 
-    @Test fun lastBackupFormatted() = assertEquals("Terakhir: 7 Nov 2026 14.05", backupStatusLabel(testResources(), BackupPrefs("uri", true, at, null, false), utc, id))
+    @Test fun lastBackupFormatted() = assertEquals("Last: 7 Nov 2026 14.05", backupStatusLabel(testResources(), BackupPrefs("uri", true, at, null, false), utc, id))
 
-    @Test fun neverBackedUp() = assertEquals("Belum pernah", backupStatusLabel(testResources(), BackupPrefs(null, true, null, null, false), utc, id))
+    @Test fun neverBackedUp() = assertEquals("Never", backupStatusLabel(testResources(), BackupPrefs(null, true, null, null, false), utc, id))
 
     @Test fun recapMonthIsIndonesian() = assertEquals("November 2026", recapMonthYear(id, at))
 

@@ -16,7 +16,7 @@ class ThirdPartyHostsTest {
     // browser from the donation card, the app never contacts it. Add a reason when extending this list.
     private val ignored = setOf(
         "ismanga.com", "googleapis.com", "mailinator.com", "tempmail.com", "guerrillamail.com", "comix.ws", "storage.com",
-        "example.com", "w3.org", "trakteer.id",
+        "example.com", "w3.org", "trakteer.id", "github.io",
     )
 
     @Test fun everyHostInCodeIsInTheTable() {

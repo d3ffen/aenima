@@ -17,7 +17,7 @@ import java.util.Calendar
 import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = android.app.Application::class, qualifiers = "id")
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "en")
 class DetailMetaTest {
     private val res get() = testResources()
 
@@ -33,15 +33,15 @@ class DetailMetaTest {
     private val now = at(2026, 11, 4, 10, 0)
 
     @Test fun airingUnderAnHour() = assertEquals("Ep 6 · 45m", airingLabel(res, 6, now + 45 * min, now, jakarta))
-    @Test fun airingUnderADay() = assertEquals("Ep 6 · 2j 14m", airingLabel(res, 6, now + 134 * min, now, jakarta))
+    @Test fun airingUnderADay() = assertEquals("Ep 6 · 2h 14m", airingLabel(res, 6, now + 134 * min, now, jakarta))
     @Config(sdk = [35], application = android.app.Application::class, qualifiers = "en")
     @Test fun airingEnglish() {
         assertEquals("Ep 6 · 2h 14m", airingLabel(res, 6, now + 134 * min, now, jakarta))
         assertEquals("Ep 6 · Sat 23.00", airingLabel(res, 6, at(2026, 11, 7, 23, 0), now, jakarta))
     }
 
-    @Test fun airingLater() = assertEquals("Ep 6 · Sab 23.00", airingLabel(res, 6, at(2026, 11, 7, 23, 0), now, jakarta))
-    @Test fun airingLaterPadsMinutes() = assertEquals("Ep 12 · Jum 08.05", airingLabel(res, 12, at(2026, 11, 6, 8, 5), now, jakarta))
+    @Test fun airingLater() = assertEquals("Ep 6 · Sat 23.00", airingLabel(res, 6, at(2026, 11, 7, 23, 0), now, jakarta))
+    @Test fun airingLaterPadsMinutes() = assertEquals("Ep 12 · Fri 08.05", airingLabel(res, 12, at(2026, 11, 6, 8, 5), now, jakarta))
 
     @Test fun scoreFormatsOneDecimalWithComma() {
         assertEquals("★ 8,4", scoreLabel(84))

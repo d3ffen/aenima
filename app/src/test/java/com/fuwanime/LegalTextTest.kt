@@ -11,18 +11,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "id", application = Application::class)
+@Config(sdk = [35], qualifiers = "en", application = Application::class)
 class LegalTextTest {
-    @Test fun indonesianSections() {
-        val res = testResources()
-        assertEquals(12, LegalText.privacy(res).split("\n\n").size)
-        assertEquals(10, LegalText.terms(res).split("\n\n").size)
-        assertTrue(LegalText.privacy(res).contains("RINGKASAN\nÆnima tidak memiliki akun"))
-        assertTrue(LegalText.about(res).contains("Email: ${LegalText.DEVELOPER_EMAIL}"))
-        THIRD_PARTY_HOSTS.flatMap { it.domains }.forEach { assertTrue(it, LegalText.privacy(res).contains(it)) }
-    }
-
-    @Config(qualifiers = "en")
     @Test fun englishSections() {
         val res = testResources()
         assertEquals(12, LegalText.privacy(res).split("\n\n").size)

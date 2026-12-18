@@ -136,6 +136,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import com.fuwanime.ui.theme.AnimeTheme
 import com.fuwanime.ui.theme.rememberAnimeSeed
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -146,6 +147,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.pluralStringResource
@@ -153,6 +155,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -240,6 +243,8 @@ private fun StreamSource.isLocal() = url.startsWith("file:")
 private fun StreamSource.label(): String = if (isLocal()) stringResource(R.string.watch_quality_offline, quality) else quality
 
 /** Snapshot of ExoPlayer state, polled for the Compose controls. */
+internal const val NEXT_COUNTDOWN_MS = 5_000L
+
 internal class PlaybackState {
     var isPlaying by mutableStateOf(false)
     var buffering by mutableStateOf(true)
@@ -838,6 +843,8 @@ private fun VideoSurface(
     modifier: Modifier,
 ) {
     val context = LocalContext.current
+    // RTL: double-tap forward is on the left, brightness is the leading (right) side; icons follow layout direction.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
     var controlsVisible by remember { mutableStateOf(false) }
@@ -987,7 +994,7 @@ private fun VideoSurface(
                         },
                         onDoubleTap = { offset ->
                             if (nobarLocked) return@detectTapGestures
-                            val forward = offset.x > size.width / 2
+                            val forward = if (rtl) offset.x < size.width / 2 else offset.x > size.width / 2
                             player.seekSafely(player.effectivePosition(playback) + if (forward) seekStepMs else -seekStepMs, playback)
                             val prev = seekFeedback
                             val secs = if (prev != null && prev.first == forward) prev.second + settings.doubleTapSeekSeconds else settings.doubleTapSeekSeconds
@@ -1000,7 +1007,7 @@ private fun VideoSurface(
                     )
                 }
                 // Off while boosting or locked: vertical drag must never change volume/brightness when the screen is locked.
-                .pointerInput(fullscreen, boosting, locked) {
+                .pointerInput(fullscreen, boosting, locked, rtl) {
                     if (!fullscreen || boosting || locked) return@pointerInput
                     val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                     val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).toFloat()
@@ -1008,7 +1015,7 @@ private fun VideoSurface(
                     var level = 0f
                     detectVerticalDragGestures(
                         onDragStart = { start ->
-                            leftSide = start.x < size.width / 2
+                            leftSide = (start.x < size.width / 2) != rtl
                             level = if (leftSide) {
                                 activity?.window?.attributes?.screenBrightness?.takeIf { it >= 0 } ?: 0.5f
                             } else {
@@ -1044,7 +1051,7 @@ private fun VideoSurface(
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
             ) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp).rtlMirror())
                     Spacer(Modifier.width(6.dp))
                     Text("${boostedSpeed(baseSpeed, boostLevel)}x".replace(".0x", "x"), color = Color.White, style = MaterialTheme.typography.labelLarge)
                 }
@@ -1175,7 +1182,7 @@ private fun VideoSurface(
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.Black.copy(alpha = PILL_SCRIM), contentColor = Color.White),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Icon(Icons.Rounded.FastForward, null, Modifier.size(18.dp))
+                    Icon(Icons.Rounded.FastForward, null, Modifier.size(18.dp).rtlMirror())
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(skipLabel(skip)))
                 }
@@ -1200,12 +1207,43 @@ private fun VideoSurface(
             }
         }
 
+        // "Next episode in 5 s": shown in the last seconds of the episode, before the end overlay appears.
+        // Cancel disables the auto-advance for this episode (the setting turns it off for good).
+        var autoPlayCancelled by remember(state.episode.id) { mutableStateOf(false) }
+        val autoPlay = autoPlayAllowed(settings.autoPlayNext, sleep, sleepExpired)
+        val remainingMs = playback.duration - playback.position
+        val nearEnd = autoPlay && !autoPlayCancelled && !playback.ended && !locked && state.next != null &&
+            playback.duration > 0 && remainingMs in 1..NEXT_COUNTDOWN_MS
+        if (nearEnd) {
+            val secondsLeft = ((remainingMs + 999) / 1000).toInt().coerceAtLeast(1)
+            Surface(
+                color = Color.Black.copy(alpha = 0.72f),
+                shape = RoundedCornerShape(50),
+                onClick = onNext,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+            ) {
+                Row(
+                    Modifier.padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.watch_next_countdown, secondsLeft),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    TextButton(onClick = { autoPlayCancelled = true }) {
+                        Text(stringResource(R.string.watch_cancel), color = Color.White)
+                    }
+                }
+            }
+        }
+
         if (playback.ended && !state.loading) {
             EndOverlay(
                 next = state.next,
                 nextSeason = offerNextSeason(state.anime, state.next, state.nextSeason),
                 onOpenSeason = onOpenAnime,
-                autoPlay = autoPlayAllowed(settings.autoPlayNext, sleep, sleepExpired),
+                autoPlay = autoPlay && !autoPlayCancelled,
                 onNext = onNext,
                 onReplay = {
                     player.seekTo(0)
@@ -1328,8 +1366,8 @@ private fun Controls(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (fullscreen) 36.dp else 20.dp),
         ) {
-            TransportButton(Icons.Rounded.SkipPrevious, stringResource(R.string.watch_prev_episode), enabled = state.previous != null && !nobarLocked, onClick = { onPrevious(); onInteract() })
-            TransportButton(Icons.Rounded.FastRewind, stringResource(R.string.watch_rewind_10), enabled = !nobarLocked, onClick = { player.seekSafely(player.effectivePosition(playback) - 10_000L, playback); onInteract() })
+            TransportButton(Icons.Rounded.SkipPrevious, stringResource(R.string.watch_prev_episode), enabled = state.previous != null && !nobarLocked, mirror = true, onClick = { onPrevious(); onInteract() })
+            TransportButton(Icons.Rounded.FastRewind, stringResource(R.string.watch_rewind_10), enabled = !nobarLocked, mirror = true, onClick = { player.seekSafely(player.effectivePosition(playback) - 10_000L, playback); onInteract() })
             Surface(
                 shape = CircleShape,
                 color = Color.Black.copy(alpha = PILL_SCRIM),
@@ -1350,8 +1388,8 @@ private fun Controls(
                     )
                 }
             }
-            TransportButton(Icons.Rounded.FastForward, stringResource(R.string.watch_forward_10), enabled = !nobarLocked, onClick = { player.seekSafely(player.effectivePosition(playback) + 10_000L, playback); onInteract() })
-            TransportButton(Icons.Rounded.SkipNext, stringResource(R.string.watch_next_episode), enabled = state.next != null && !nobarLocked, onClick = { onNext(); onInteract() })
+            TransportButton(Icons.Rounded.FastForward, stringResource(R.string.watch_forward_10), enabled = !nobarLocked, mirror = true, onClick = { player.seekSafely(player.effectivePosition(playback) + 10_000L, playback); onInteract() })
+            TransportButton(Icons.Rounded.SkipNext, stringResource(R.string.watch_next_episode), enabled = state.next != null && !nobarLocked, mirror = true, onClick = { onNext(); onInteract() })
         }
 
         // Bottom: time + seek bar
@@ -1457,6 +1495,13 @@ private fun LockedLayer(showUnlock: Boolean, onTap: () -> Unit, onUnlock: () -> 
 
 private fun speedLabel(speed: Float) = "${speed}x".replace(".0x", "x")
 
+/** Mirrors a directional icon in RTL (Icons.Rounded.* has no AutoMirrored variant for these glyphs here). */
+@Composable
+private fun Modifier.rtlMirror(): Modifier {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return this.graphicsLayer(scaleX = if (rtl) -1f else 1f)
+}
+
 /** Labelled shortcut that opens the settings sheet, where speed and quality are changed. */
 @Composable
 private fun OverlayChip(label: String, description: String, onClick: () -> Unit) {
@@ -1470,13 +1515,18 @@ private fun OverlayChip(label: String, description: String, onClick: () -> Unit)
 }
 
 @Composable
-private fun TransportButton(icon: ImageVector, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun TransportButton(icon: ImageVector, description: String, enabled: Boolean = true, mirror: Boolean = false, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(48.dp).background(Color.Black.copy(alpha = PILL_SCRIM), CircleShape),
     ) {
-        Icon(icon, description, tint = if (enabled) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(30.dp))
+        Icon(
+            icon,
+            description,
+            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.3f),
+            modifier = Modifier.size(30.dp).then(if (mirror) Modifier.rtlMirror() else Modifier),
+        )
     }
 }
 
@@ -1491,7 +1541,7 @@ private fun SeekBubble(forward: Boolean, seconds: Int, modifier: Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(if (forward) Icons.Rounded.FastForward else Icons.Rounded.FastRewind, null, tint = Color.White)
+            Icon(if (forward) Icons.Rounded.FastForward else Icons.Rounded.FastRewind, null, tint = Color.White, modifier = Modifier.rtlMirror())
             Text(pluralStringResource(if (forward) R.plurals.watch_seek_forward else R.plurals.watch_seek_back, seconds, seconds), color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
     }
@@ -1535,7 +1585,7 @@ private fun EndOverlay(
     onNext: () -> Unit,
     onReplay: () -> Unit,
 ) {
-    var remaining by remember(next?.id) { mutableIntStateOf(if (autoPlay && next != null) 6 else -1) }
+    var remaining by remember(next?.id) { mutableIntStateOf(if (autoPlay && next != null) 5 else -1) }
     LaunchedEffect(next?.id, autoPlay) {
         if (!autoPlay || next == null) {
             // Autoplay can be switched off mid-countdown (sleep timer); drop the frozen count.
@@ -1640,7 +1690,7 @@ private fun EpisodeInfo(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(Icons.Rounded.SkipPrevious, null, Modifier.size(20.dp))
+                        Icon(Icons.Rounded.SkipPrevious, null, Modifier.size(20.dp).rtlMirror())
                         Spacer(Modifier.width(6.dp))
                         Text(
                             state.previous?.let { stringResource(R.string.watch_ep_short, it.number) } ?: stringResource(R.string.watch_previous),
@@ -1660,7 +1710,7 @@ private fun EpisodeInfo(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Rounded.SkipNext, null, Modifier.size(20.dp))
+                        Icon(Icons.Rounded.SkipNext, null, Modifier.size(20.dp).rtlMirror())
                     }
                 }
                 Spacer(Modifier.height(12.dp))

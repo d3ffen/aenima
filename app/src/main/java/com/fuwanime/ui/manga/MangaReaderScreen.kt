@@ -54,8 +54,6 @@ import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -271,8 +269,8 @@ class MangaReaderViewModel(
     fun setBrightness(percent: Int) = viewModelScope.launch { settings.setMangaBrightness(percent.coerceIn(0, 100)) }
 
     val readerMode: StateFlow<ReaderMode> = library.preference(mangaId).map { pref ->
-        pref?.readerMode?.let { raw -> ReaderMode.entries.firstOrNull { it.name == raw } } ?: ReaderMode.WEBTOON
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReaderMode.WEBTOON)
+        pref?.readerMode?.let { raw -> ReaderMode.entries.firstOrNull { it.name == raw } } ?: ReaderMode.RIGHT_TO_LEFT
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReaderMode.RIGHT_TO_LEFT)
 
     init { open(firstChapterId) }
 

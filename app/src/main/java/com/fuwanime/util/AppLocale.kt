@@ -7,8 +7,8 @@ import android.os.Build
 import android.os.LocaleList
 import java.util.Locale
 
-/** Languages this fork ships. Arabic is the product default; Indonesian/Malay are no longer offered. */
-val SUPPORTED_LANGUAGES = listOf("ar", "en", "zh")
+/** Languages this fork ships: Arabic (the product default) and English. */
+val SUPPORTED_LANGUAGES = listOf("ar", "en")
 
 private const val PREFS = "locale"
 private const val KEY_TAG = "tag"
@@ -20,7 +20,6 @@ fun resolveAppLocale(tag: String?, system: Locale): Locale {
     if (!tag.isNullOrEmpty()) return Locale.forLanguageTag(tag)
     val lang = system.language.normalized()
     return when {
-        lang == "zh" -> Locale.SIMPLIFIED_CHINESE
         lang in SUPPORTED_LANGUAGES -> Locale(lang)
         else -> Locale.forLanguageTag("ar")
     }

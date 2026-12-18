@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = android.app.Application::class, qualifiers = "id")
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "en")
 class FormatTest {
     private val res get() = testResources()
 
@@ -44,9 +44,9 @@ class FormatTest {
 
     @Test
     fun compactNumber_usesIndonesianUnits() {
-        assertEquals("15,9 jt", compactNumber(res, 15_894_862))
-        assertEquals("38,8 rb", compactNumber(res, 38_798))
-        assertEquals("2 rb", compactNumber(res, 2_000))
+        assertEquals("15.9M", compactNumber(res, 15_894_862))
+        assertEquals("38.8K", compactNumber(res, 38_798))
+        assertEquals("2K", compactNumber(res, 2_000))
         assertEquals("999", compactNumber(res, 999))
     }
 
@@ -58,7 +58,7 @@ class FormatTest {
         assertEquals("1 MB", formatBytes(res, 1_048_576))
         assertEquals("1 KB", formatBytes(res, 1536))
         assertEquals("700 MB", formatBytes(res, 734_003_200))
-        assertEquals("1,5 GB", formatBytes(res, 1_610_612_736))
+        assertEquals("1.5 GB", formatBytes(res, 1_610_612_736))
     }
 
     @Config(sdk = [35], application = android.app.Application::class, qualifiers = "en")
@@ -140,9 +140,9 @@ class FormatTest {
 
     @Test
     fun remainingLabel_roundsUpToWholeMinutes() {
-        assertEquals("Sisa 14 menit", remainingLabel(res, 600_000, 1_440_000))
-        assertEquals("Sisa 1 menit", remainingLabel(res, 1_439_000, 1_440_000))
-        assertEquals("Sisa 1 menit", remainingLabel(res, -5, 60_000))
+        assertEquals("14 minutes left", remainingLabel(res, 600_000, 1_440_000))
+        assertEquals("1 minute left", remainingLabel(res, 1_439_000, 1_440_000))
+        assertEquals("1 minute left", remainingLabel(res, -5, 60_000))
     }
 
     @Test
@@ -157,25 +157,25 @@ class FormatTest {
     fun historyDayLabel_groupsByCalendarDayInZone() {
         val jkt = TimeZone.getTimeZone("Asia/Jakarta")
         val now = 1_793_466_060_000L // 2026-11-01 00:01 WIB
-        assertEquals("HARI INI", historyDayLabel(res, now - 30_000, now, jkt))
-        assertEquals("KEMARIN", historyDayLabel(res, now - 120_000, now, jkt)) // 2026-10-31 23:59
-        assertEquals("30 OKT", historyDayLabel(res, now - 30 * 3_600_000L, now, jkt))
-        assertEquals("28 DES 2025", historyDayLabel(res, 1_766_880_000_000L, now, jkt))
+        assertEquals("TODAY", historyDayLabel(res, now - 30_000, now, jkt))
+        assertEquals("YESTERDAY", historyDayLabel(res, now - 120_000, now, jkt)) // 2026-10-31 23:59
+        assertEquals("30 OCT", historyDayLabel(res, now - 30 * 3_600_000L, now, jkt))
+        assertEquals("28 DEC 2025", historyDayLabel(res, 1_766_880_000_000L, now, jkt))
     }
 
     @Test
     fun relativeAge_buckets() {
-        assertEquals("baru saja", relativeAge(res, 30_000))
-        assertEquals("5 mnt lalu", relativeAge(res, 5 * 60_000L))
-        assertEquals("3 jam lalu", relativeAge(res, 3 * 3_600_000L))
-        assertEquals("2 hari lalu", relativeAge(res, 2 * 86_400_000L))
+        assertEquals("just now", relativeAge(res, 30_000))
+        assertEquals("5 minutes ago", relativeAge(res, 5 * 60_000L))
+        assertEquals("3 hours ago", relativeAge(res, 3 * 3_600_000L))
+        assertEquals("2 days ago", relativeAge(res, 2 * 86_400_000L))
     }
 
     @Test
     fun offlineLabel_withAndWithoutCache() {
         val now = 1_793_466_060_000L
         assertEquals("Offline", offlineLabel(res, null, now))
-        assertEquals("Offline · data 3 jam lalu", offlineLabel(res, now - 3 * 3_600_000L, now))
+        assertEquals("Offline · data 3 hours ago", offlineLabel(res, now - 3 * 3_600_000L, now))
     }
 
     @Test
@@ -205,10 +205,10 @@ class FormatTest {
     fun relativeTime_readsJakartaTimestamps() {
         val at = java.time.Instant.parse("2026-10-26T13:10:10Z").toEpochMilli() // 20:10:10 WIB
         val raw = "2026-10-26 20:10:10"
-        assertEquals("baru saja", relativeTime(res, raw, at + 30_000))
-        assertEquals("12 mnt lalu", relativeTime(res, raw, at + 12 * 60_000))
-        assertEquals("3 jam lalu", relativeTime(res, raw, at + 3 * 3_600_000))
-        assertEquals("2 hari lalu", relativeTime(res, raw, at + 2 * 86_400_000))
+        assertEquals("just now", relativeTime(res, raw, at + 30_000))
+        assertEquals("12 minutes ago", relativeTime(res, raw, at + 12 * 60_000))
+        assertEquals("3 hours ago", relativeTime(res, raw, at + 3 * 3_600_000))
+        assertEquals("2 days ago", relativeTime(res, raw, at + 2 * 86_400_000))
         assertEquals("", relativeTime(res, raw, at - 10 * 60_000))
         assertEquals("", relativeTime(res, "kemarin", at))
     }
@@ -222,18 +222,18 @@ class FormatTest {
 
     @Test
     fun friendlyMessage_andStatusLabel_indonesian() {
-        assertEquals("Tidak ada koneksi internet.", java.net.UnknownHostException().friendlyMessage(res))
-        assertEquals("Server terlalu lama merespons.", java.net.SocketTimeoutException().friendlyMessage(res))
-        assertEquals("Gagal terhubung ke server.", java.io.IOException().friendlyMessage(res))
-        assertEquals("Terjadi kesalahan.", RuntimeException().friendlyMessage(res))
-        assertEquals("Tayang", statusLabel(res, "ONGOING"))
-        assertEquals("Tamat", statusLabel(res, "completed"))
-        assertEquals("Segera", statusLabel(res, "UPCOMING"))
+        assertEquals("No internet connection.", java.net.UnknownHostException().friendlyMessage(res))
+        assertEquals("The server took too long to respond.", java.net.SocketTimeoutException().friendlyMessage(res))
+        assertEquals("Could not connect to the server.", java.io.IOException().friendlyMessage(res))
+        assertEquals("Something went wrong.", RuntimeException().friendlyMessage(res))
+        assertEquals("Airing", statusLabel(res, "ONGOING"))
+        assertEquals("Finished", statusLabel(res, "completed"))
+        assertEquals("Upcoming", statusLabel(res, "UPCOMING"))
         assertEquals("Movie", statusLabel(res, "MOVIE"))
-        assertEquals("Okt", shortMonth(res, 9))
-        assertEquals("Sab", res.getString(Day.SATURDAY.short))
-        assertEquals("1 jam 5 mnt", watchTimeLabel(res, 65 * 60_000L))
-        assertEquals("42 mnt", watchTimeLabel(res, 42 * 60_000L))
+        assertEquals("Oct", shortMonth(res, 9))
+        assertEquals("Sat", res.getString(Day.SATURDAY.short))
+        assertEquals("1h 5m", watchTimeLabel(res, 65 * 60_000L))
+        assertEquals("42 min", watchTimeLabel(res, 42 * 60_000L))
     }
 
     @Config(sdk = [35], application = android.app.Application::class, qualifiers = "en")

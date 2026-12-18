@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = android.app.Application::class, qualifiers = "id")
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "en")
 class VisualA11yTest {
     private val res get() = testResources()
 
@@ -58,12 +58,12 @@ class VisualA11yTest {
     }
 
     @Test fun descriptionOrder() = assertEquals(
-        "Frieren, Episode 5, Baru, 2 baru, dipilih",
+        "Frieren, Episode 5, New, 2 baru, selected",
         posterDescription(res, "Frieren", "Episode 5", "2 baru", isNew = true, airing = true, selected = true),
     )
 
     @Test fun descriptionAiringWithoutNew() =
-        assertEquals("Frieren, Sedang tayang", posterDescription(res, "Frieren", null, null, isNew = false, airing = true, selected = false))
+        assertEquals("Frieren, Airing now", posterDescription(res, "Frieren", null, null, isNew = false, airing = true, selected = false))
 
     @Test fun descriptionSkipsBlankCaption() = assertEquals("Frieren", posterDescription(res, "Frieren", " ", null, false, false, false))
 

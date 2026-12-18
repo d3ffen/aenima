@@ -307,7 +307,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setMangaKeepScreenOn(enabled: Boolean) = context.dataStore.edit { it[Keys.mangaKeepScreenOn] = enabled }
 
     /** Reader comfort options; every default equals the previous behaviour. Brightness is a percent, 0 = follow system. */
-    val mangaTapZones: Flow<String> = context.dataStore.data.map { it[Keys.mangaTapZones] ?: "OFF" }
+    val mangaTapZones: Flow<String> = context.dataStore.data.map { it[Keys.mangaTapZones] ?: "EDGES" }
     suspend fun setMangaTapZones(v: String) = context.dataStore.edit { it[Keys.mangaTapZones] = v }
     val mangaFilter: Flow<String> = context.dataStore.data.map { it[Keys.mangaFilter] ?: "NONE" }
     suspend fun setMangaFilter(v: String) = context.dataStore.edit { it[Keys.mangaFilter] = v }

@@ -323,11 +323,9 @@ private fun HomeScreen(
             if (feed.loading || feed.thisSeason.isNotEmpty()) {
                 item(key = "season") {
                     Section(stringResource(R.string.browse_home_airing), subtitle = stringResource(R.string.browse_home_airing_subtitle)) {
-                        val seasonRes = LocalContext.current.resources
-                        val viewsFmt = stringResource(R.string.browse_views, "%1\$s")
                         PosterRow(
                             feed.thisSeason, feed.loading, { onAnimeClick(it, "home-season") },
-                            origin = "home-season", caption = { viewsFmt.format(compactNumber(seasonRes, it.views)) },
+                            origin = "home-season",
                         )
                     }
                 }
@@ -775,10 +773,7 @@ private fun PopularGrid(items: List<Anime>, onClick: (Anime) -> Unit, origin: St
         items.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
                 row.forEach { anime ->
-                    val caption = listOf(
-                        anime.type.takeIf { it.isNotBlank() }?.let { typeLabel(res, it) }.orEmpty(),
-                        stringResource(R.string.browse_views, compactNumber(res, anime.views)),
-                    ).filter { it.isNotBlank() }.joinToString(" · ")
+                    val caption = anime.type.takeIf { it.isNotBlank() }?.let { typeLabel(res, it) }.orEmpty()
                     PosterCard(
                         anime = anime,
                         onClick = { onClick(anime) },

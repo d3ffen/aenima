@@ -42,9 +42,9 @@ class StringsCompletenessTest {
     /** values/ is English (the fallback for every unsupported locale); Arabic is the product's primary language. */
     private val base = load("values")
     /** Locales that must translate every key, legal texts included. */
-    private val complete = listOf("values-ar", "values-in")
+    private val complete = listOf("values-ar")
     /** Locales that may skip the legal_* block, which ships in values/ and values-ar/. */
-    private val partial = listOf("values-zh-rCN")
+    private val partial = emptyList<String>()
     private val others = complete + partial
 
     private fun expectedKeys(dir: String) =

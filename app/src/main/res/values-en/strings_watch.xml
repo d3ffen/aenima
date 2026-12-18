@@ -83,6 +83,7 @@
     <string name="watch_unlock">Unlock</string>
     <string name="watch_fit">Fit screen</string>
     <string name="watch_fill">Fill screen</string>
+    <string name="watch_next_countdown">Next episode in %1$ds</string>
     <string name="watch_up_next">Up next</string>
     <string name="watch_play_countdown">Play (%1$d)</string>
     <string name="watch_play_now">Play now</string>

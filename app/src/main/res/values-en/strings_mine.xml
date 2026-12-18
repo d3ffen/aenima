@@ -371,4 +371,10 @@
 • Downloads: pause and resume, Retry after a failure, time left, and a progress notification
 • The \"Most popular\" rail is now \"Newest additions\"
 • Home opens instantly with the last saved feed; the app starts in Arabic by default</string>
+    <string name="whats_new_body_current">• The \"0 views\" counters are gone from Home, detail and schedule
+• Only Arabic and English remain; a fresh install starts in Arabic
+• Manga reader opens in right-to-left paged mode (tap the edges to turn, pinch to zoom, two pages on tablets)
+• Player: \"Next episode in 5s\" countdown with Cancel, plus the sleep timer for nights
+• RTL fixes: double-tap seek, brightness/volume sides, mirrored player icons
+• Crash reports open the public APK repo; the heart icon opens the download page</string>
 </resources>

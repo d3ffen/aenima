@@ -318,18 +318,11 @@ private fun DetailScreen(
             if (anime != null) {
                 item(key = "stats") {
                     val res = LocalContext.current.resources
-                    val meta = state.meta
-                    // Kuramanime has no public counters; AniList popularity/favourites fill the gap.
-                    val siteViews = anime.views.takeIf { it > 0 }
-                    val views = siteViews ?: meta?.popularity?.toLong() ?: 0
-                    val favorites = anime.favorites.takeIf { it > 0 } ?: meta?.favourites?.toLong() ?: 0
-                    if (views > 0 || favorites > 0) {
-                        val viewsLabel = stringResource(if (siteViews == null) R.string.watch_stat_members else R.string.watch_stat_views)
+                    val favorites = anime.favorites.takeIf { it > 0 } ?: state.meta?.favourites?.toLong() ?: 0
+                    if (favorites > 0) {
                         val favoritesLabel = stringResource(R.string.watch_stat_favorites)
                         Text(
                             buildAnnotatedString {
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)) { append(compactNumber(res, views)) }
-                                append(" $viewsLabel      ")
                                 withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)) { append(compactNumber(res, favorites)) }
                                 append(" $favoritesLabel")
                             },
@@ -1113,7 +1106,7 @@ private fun EpisodeRow(
                 Text(ep.title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                listOf(ep.releaseDate, if (ep.views > 0) "${compactNumber(LocalContext.current.resources, ep.views)} x" else "").filter { it.isNotBlank() }.joinToString(" • "),
+                ep.releaseDate,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -14,12 +14,13 @@ class AppLocaleTest {
     @Test fun unsupportedSystemFallsBackToArabic() = assertEquals("ar", resolveAppLocale("", Locale.FRANCE).language)
 
     @Test fun malayAndIndonesianAreNoLongerShipped() {
-        // The fork offers Arabic + English + Chinese; a Malay phone gets the Arabic default instead of `ms`.
+        // The fork offers Arabic + English only; other system languages get the Arabic default.
         assertEquals("ar", resolveAppLocale(null, Locale("ms", "MY")).language)
         assertEquals("ar", resolveAppLocale(null, Locale("id", "ID")).language)
     }
 
-    @Test fun anyChineseBecomesSimplified() = assertEquals(Locale.SIMPLIFIED_CHINESE, resolveAppLocale(null, Locale.TRADITIONAL_CHINESE))
+    @Test fun chineseIsNoLongerShippedSoTheArabicDefaultWins() =
+        assertEquals("ar", resolveAppLocale(null, Locale.TRADITIONAL_CHINESE).language)
 
     @Test fun legalArabicStaysArabic() = assertEquals("ar", legalLocale(Locale.forLanguageTag("ar")).language)
 

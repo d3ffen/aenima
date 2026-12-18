@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = android.app.Application::class, qualifiers = "id")
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "en")
 class LibraryLogicTest {
     private val res get() = testResources()
 
@@ -61,8 +61,8 @@ class LibraryLogicTest {
     @Test fun newCount_watchedBeyondBaseline_is0() = assertEquals(0, newEpisodeCount(10.0, listOf("12")))
 
     @Test fun badge_zeroNull() = assertNull(newBadgeLabel(res, 0))
-    @Test fun badge_nine() = assertEquals("9 baru", newBadgeLabel(res, 9))
-    @Test fun badge_ten() = assertEquals("9+ baru", newBadgeLabel(res, 10))
+    @Test fun badge_nine() = assertEquals("9 new", newBadgeLabel(res, 9))
+    @Test fun badge_ten() = assertEquals("9+ new", newBadgeLabel(res, 10))
 
     @Config(sdk = [35], application = android.app.Application::class, qualifiers = "en")
     @Test fun badge_english() {
