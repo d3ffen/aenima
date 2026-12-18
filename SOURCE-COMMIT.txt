@@ -1,26 +1,19 @@
-Ænima 1.0.8-ar — source snapshot + signed universal APK
+Ænima 1.0.9-ar — source snapshot + signed universal APK
 =======================================================
-Version : 1.0.8-ar (versionCode 9), applicationId com.aniarab.app, label "aenima"
-APK     : aenima-1.0.8-ar.apk  (7,575,957 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
-SHA-256 : c4495d453912f7f19399e503d6ce5e1e05d281c23559d8576236e02a36b8eeea
+Version : 1.0.9-ar (versionCode 10), applicationId com.aniarab.app, label "aenima"
+APK     : aenima-1.0.9-ar.apk  (7,575,957 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
+SHA-256 : e777a6e947af80608502050a500d96fb0d6b9c154644addc7d6706c38d07203a
+
+Changes in 1.0.9-ar:
+  * player: software decoder fallback (DefaultRenderersFactory.setEnableDecoderFallback) and constant-bitrate
+    seeking (DefaultExtractorsFactory) — 1080p MKV / Hi10P streams that hardware codecs reject
+  * player lock: tap/double-tap/hold and vertical volume/brightness drags are disabled while the video is locked
 
 Changes in 1.0.8-ar:
-  * built-in downloader: parallel HTTP Range connections (1/2/4/6/8, default 4), resume from *.partN after a
-    process death, fresh signed link before every retry, download speed in Library / player; one episode at a time
-  * Settings: "Parallel connections" and "Download engine" (Built-in / ADM, shown when ADM is installed)
-  * ADM (Advanced Download Manager) hand-off: single episode via AEditor intent, "Download all" via batch
-    ACTION_LIST_ADD; manifest <queries> for com.dv.adm, com.dv.adm.pay, com.dv.get, com.dv.get.pro
-  * fresh install opens straight on Home — the age gate and the onboarding screens are gone
-  * Home: "Used fuwanime before? Restore..." banner removed
+  * built-in downloader: parallel HTTP Range connections (1/2/4/6/8, default 4), resume after a restart,
+    fresh signed link before every retry, download speed in Library / player; one episode at a time
+  * Settings: "Parallel connections" and "Download engine" (Built-in / ADM)
+  * ADM (Advanced Download Manager) hand-off: single episode + "Download all" batch
+  * fresh install opens straight on Home (no age gate, no onboarding screens); restore banner removed
 
-Changes in 1.0.7-ar:
-  * downloads queued one at a time; signed link resolved at the start of each download
-
-Changes in 1.0.6-ar:
-  * "Most popular" rail Anime3rb only; single-flight /api/v1/home; 503/429 retry
-
-Changes in 1.0.5-ar:
-  * Now Airing rail from Anime3rb catalog:seasonal; rails Top rated, Classics, Recently added;
-    Latest Episodes rail from Anime3rb latest_videos
-
-Build recipe: VERSION_CODE=9 VERSION_NAME=1.0.8-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
+Build recipe: VERSION_CODE=10 VERSION_NAME=1.0.9-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
