@@ -1,19 +1,22 @@
-Ænima 1.0.9-ar — source snapshot + signed universal APK
-=======================================================
-Version : 1.0.9-ar (versionCode 10), applicationId com.aniarab.app, label "aenima"
-APK     : aenima-1.0.9-ar.apk  (7,575,957 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
-SHA-256 : e777a6e947af80608502050a500d96fb0d6b9c154644addc7d6706c38d07203a
+Ænima 1.0.10-ar — source snapshot + signed universal APK
+========================================================
+Version : 1.0.10-ar (versionCode 11), applicationId com.aniarab.app, label "aenima"
+APK     : aenima-1.0.10-ar.apk  (7,565,897 bytes, arm64-v8a + armeabi-v7a + x86 + x86_64, signed)
+SHA-256 : 36105f56eccf8ae004373901350715e1b4d6c3dc70c3d694fbf8993dce62aed7
+
+Changes in 1.0.10-ar:
+  * downloads: "Download on Wi-Fi only" enforced again; pause / resume per episode; failed downloads stay visible
+    as FAILED with Retry (resume from *.part files); ETA; progress notification; ADM batch shows progress
+  * Explore: Anime3rb is the only anime catalogue, 3asq the only manga source (dead sources removed from search/browse)
+  * Home: "Most popular" renamed "Newest additions" (it is 3rb's newest titles); duplicate latest_titles rail dropped
+  * What's new dialog carries this fork's notes instead of the old upstream text
+  * fresh installs start in Arabic (no "follow system")
+  * Home disk cache: the last 3rb home + first titles page are saved and used for cache-first / offline Home
 
 Changes in 1.0.9-ar:
-  * player: software decoder fallback (DefaultRenderersFactory.setEnableDecoderFallback) and constant-bitrate
-    seeking (DefaultExtractorsFactory) — 1080p MKV / Hi10P streams that hardware codecs reject
-  * player lock: tap/double-tap/hold and vertical volume/brightness drags are disabled while the video is locked
+  * player: decoder fallback + constant-bitrate seeking; player-lock gesture guards
 
 Changes in 1.0.8-ar:
-  * built-in downloader: parallel HTTP Range connections (1/2/4/6/8, default 4), resume after a restart,
-    fresh signed link before every retry, download speed in Library / player; one episode at a time
-  * Settings: "Parallel connections" and "Download engine" (Built-in / ADM)
-  * ADM (Advanced Download Manager) hand-off: single episode + "Download all" batch
-  * fresh install opens straight on Home (no age gate, no onboarding screens); restore banner removed
+  * parallel built-in downloader, ADM hand-off, no first-run screens, restore banner removed
 
-Build recipe: VERSION_CODE=10 VERSION_NAME=1.0.9-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
+Build recipe: VERSION_CODE=11 VERSION_NAME=1.0.10-ar ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
