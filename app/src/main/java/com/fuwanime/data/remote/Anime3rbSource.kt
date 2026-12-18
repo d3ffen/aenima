@@ -60,6 +60,8 @@ data class A3Home(val sections: List<A3Section>, val latestEpisodes: List<Latest
 class Anime3rbSource(
     client: OkHttpClient,
     private val base: () -> String = { BASE },
+    /** Directory for the last `/api/v1/home` and `/api/v1/titles?page=1` payloads: instant and offline Home. */
+    private val cacheDir: java.io.File? = null,
 ) {
     private val client = client.newBuilder().callTimeout(CALL_TIMEOUT_S, TimeUnit.SECONDS).build()
 
@@ -88,13 +90,41 @@ class Anime3rbSource(
         throw last ?: IOException("Anime3rb: request failed")
     }
 
+    private fun cacheFile(name: String): java.io.File? = cacheDir?.let { java.io.File(it, name) }
+
+    private fun writeCache(name: String, json: String) {
+        val file = cacheFile(name) ?: return
+        runCatching {
+            file.parentFile?.mkdirs()
+            val tmp = java.io.File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(json)
+            if (!tmp.renameTo(file)) {
+                file.writeText(json)
+                tmp.delete()
+            }
+        }
+    }
+
+    private fun readCache(name: String): String? =
+        runCatching { cacheFile(name)?.takeIf { it.exists() }?.readText() }.getOrNull()
+
+    /** The last `/api/v1/home` payload saved on disk, or null when there is none yet. */
+    fun cachedHome(): A3Home? =
+        readCache("home.json")?.let { Anime3rbParse.home(it) }?.takeIf { it.sections.isNotEmpty() || it.latestEpisodes.isNotEmpty() }
+
+    /** The last saved first page of the titles list (used by the "Newest additions" rail), or null. */
+    fun cachedBrowse(): A3Page? =
+        readCache("browse1.json")?.let { Anime3rbParse.page(it) }?.takeIf { it.items.isNotEmpty() }
+
     /** Newest additions first, like the site. [type] is a site type slug ("tv", "movie", ...). */
     suspend fun browse(page: Int = 1, type: String? = null): A3Page {
         val url = buildString {
             append(base()).append("/api/v1/titles?page=").append(page.coerceAtLeast(1))
             if (!type.isNullOrBlank()) append("&type=").append(URLEncoder.encode(type, "UTF-8"))
         }
-        return Anime3rbParse.page(get(url))
+        val json = get(url)
+        if (page == 1 && type.isNullOrBlank()) writeCache("browse1.json", json)
+        return Anime3rbParse.page(json)
     }
 
     suspend fun latest(page: Int = 1): A3Page = browse(page)
@@ -119,7 +149,11 @@ class Anime3rbSource(
     suspend fun genres(): List<A3Genre> = Anime3rbParse.genres(get("${base()}/api/v1/genres"))
 
     /** Curated rails (`sections[]`) and the newest episodes (`latest_videos`) in one request. */
-    suspend fun home(): A3Home = Anime3rbParse.home(get("${base()}/api/v1/home"))
+    suspend fun home(): A3Home {
+        val json = get("${base()}/api/v1/home")
+        writeCache("home.json", json)
+        return Anime3rbParse.home(json)
+    }
 
     suspend fun detail(animeId: String): Anime {
         val slug = Anime3rbId.parts(animeId)?.first ?: throw IOException("Invalid Anime3rb id")

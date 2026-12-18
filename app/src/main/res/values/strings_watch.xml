@@ -75,6 +75,7 @@
     <string name="watch_next_episode">Next episode</string>
     <string name="watch_rewind_10">Rewind 10 seconds</string>
     <string name="watch_forward_10">Forward 10 seconds</string>
+    <string name="watch_resume">Resume</string>
     <string name="watch_pause">Pause</string>
     <string name="watch_play">Play</string>
     <string name="watch_exit_fullscreen">Exit fullscreen</string>

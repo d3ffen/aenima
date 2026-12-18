@@ -635,6 +635,8 @@ fun PlayerRoute(
                         onPrevious = onPrevious,
                         onDownload = { source -> gate { vm.downloadCurrent(source) } },
                         onDeleteDownload = vm::deleteDownload,
+                        onPauseDownload = vm::pauseDownload,
+                        onResumeDownload = vm::resumeDownload,
                         bookmarks = bookmarks,
                         onSeekBookmark = seekToBookmark,
                         onDeleteBookmark = vm::deleteBookmark,
@@ -656,6 +658,8 @@ fun PlayerRoute(
                     onPrevious = onPrevious,
                     onDownload = { source -> gate { vm.downloadCurrent(source) } },
                     onDeleteDownload = vm::deleteDownload,
+                    onPauseDownload = vm::pauseDownload,
+                    onResumeDownload = vm::resumeDownload,
                     bookmarks = bookmarks,
                     onSeekBookmark = seekToBookmark,
                     onDeleteBookmark = vm::deleteBookmark,
@@ -1607,6 +1611,8 @@ private fun EpisodeInfo(
     onPrevious: () -> Unit,
     onDownload: (StreamSource) -> Unit,
     onDeleteDownload: () -> Unit,
+    onPauseDownload: () -> Unit,
+    onResumeDownload: () -> Unit,
     bookmarks: List<PlaybackBookmarkEntity>,
     onSeekBookmark: (Long) -> Unit,
     onDeleteBookmark: (Long) -> Unit,
@@ -1658,7 +1664,7 @@ private fun EpisodeInfo(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                DownloadRow(state, download, onDownload, onDeleteDownload)
+                DownloadRow(state, download, onDownload, onDeleteDownload, onPauseDownload, onResumeDownload)
             }
         }
         item {
@@ -1937,6 +1943,8 @@ private fun DownloadRow(
     download: DownloadItem?,
     onDownload: (StreamSource) -> Unit,
     onDelete: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -1978,6 +1986,13 @@ private fun DownloadRow(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
+                if (download.state == DownloadState.PAUSED) {
+                    TextButton(onClick = onResume) { Text(stringResource(R.string.watch_resume)) }
+                } else {
+                    IconButton(onClick = onPause) {
+                        Icon(Icons.Rounded.Pause, stringResource(R.string.watch_pause), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.watch_cancel)) }
             }
             LinearProgressIndicator(

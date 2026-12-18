@@ -116,27 +116,13 @@ class MangaRepository(
         type: MangaType? = null,
     ): MangaPage {
         val q = query.trim()
-        // Rawkuma is raw Japanese manga: never let it fill Manhwa/Manhua results.
-        val useRawkuma = shouldUseRawkuma(q, type, tagIds.isNotEmpty())
+        // Arabic only: 3asq is the single manga catalogue (no English / raw / Indonesian sources).
         if (q.isNotBlank()) {
-            val items = coroutineScope {
-                val arabic = async { searchArabic(q) }
-                val english = async { searchEnglish(q) }
-                val raw = async { if (useRawkuma) searchRawkuma(q) else emptyList() }
-                // Arabic first in this fork: when two sources have a title, the Arabic entry is the one kept.
-                dedupeByTitle(arabic.await() + english.await() + raw.await())
-            }
+            val items = searchArabic(q).distinctBy { it.id }
             return MangaPage(visible(items), items.size, 0)
         }
-        // No native tag/status filter on MP/KK; return general listings and let UI degrade gracefully.
         val pageNum = (offset / PAGE_SIZE).coerceAtLeast(0) + 1
-        // Rawkuma joins only the explicit Manga chip; its listing carries no genres to filter by.
-        val items = coroutineScope {
-            val arabic = async { browseArabic(pageNum, order) }
-            val english = async { browseEnglish(pageNum, order) }
-            val raw = async { if (useRawkuma) browseRawkuma(pageNum) else emptyList() }
-            dedupeByTitle(arabic.await() + english.await() + raw.await())
-        }
+        val items = browseArabic(pageNum, order)
         val total = if (items.size >= PAGE_SIZE / 2) offset + items.size + PAGE_SIZE else offset + items.size
         return MangaPage(visible(items), total, offset)
     }
@@ -185,64 +171,37 @@ class MangaRepository(
         dedupeByTitle(orderEnglishSources(order, mp.await(), kk.await()))
     }
 
-    /** Popular Indonesian titles (Shinigami). */
-    suspend fun popularIndonesia(page: Int = 1, type: MangaType? = null): MangaPage =
-        shinigami?.browse("popularity", null, page, type?.slug)?.let { it.copy(items = visible(it.items)) }
-            ?: MangaPage(emptyList(), 0, 0)
-
-    /** Shinigami, Komiku and Webtoon search results for [query]; empty when a source is off or fails. */
-    suspend fun searchIndonesia(query: String): List<Manga> = coroutineScope {
-        suspend fun <T> quiet(block: suspend () -> List<T>): List<T> =
-            runSuspendCatching { withTimeoutOrNull(ID_TIMEOUT_MS) { block() } }.getOrNull().orEmpty()
-        val arabicHits = async { quiet { manga3asq?.search(query).orEmpty() } }
-        val shinigamiHits = async { quiet { shinigami?.browse(null, query)?.items.orEmpty() } }
-        val komikuHits = async { quiet { komiku?.search(query).orEmpty() } }
-        val webtoonHits = async { quiet { webtoon?.search(query).orEmpty() } }
-        arabicHits.await() + shinigamiHits.await() + komikuHits.await() + webtoonHits.await()
-    }.let { visible(it) }
-
-    /** Paged Indonesian search (Shinigami supports pages); Komiku/Webtoon included on page 1. */
-    suspend fun searchIndonesiaPaged(query: String, page: Int = 1): MangaPage = coroutineScope {
-        suspend fun <T> quiet(block: suspend () -> List<T>): List<T> =
-            runSuspendCatching { withTimeoutOrNull(ID_TIMEOUT_MS) { block() } }.getOrNull().orEmpty()
-        val arabicHits = async { if (page == 1) quiet { manga3asq?.search(query).orEmpty() } else emptyList() }
-        val shinigamiPage = async {
-            runSuspendCatching { withTimeoutOrNull(ID_TIMEOUT_MS) { shinigami?.browse(null, query, page) } }.getOrNull()
-        }
-        val komikuHits = async { if (page == 1) quiet { komiku?.search(query).orEmpty() } else emptyList() }
-        val webtoonHits = async { if (page == 1) quiet { webtoon?.search(query).orEmpty() } else emptyList() }
-        val sh = shinigamiPage.await()
-        val items = (arabicHits.await() + sh?.items.orEmpty() + komikuHits.await() + webtoonHits.await()).distinctBy { it.id }
-        val shTotal = sh?.total ?: 0
-        val shHasMore = sh != null && sh.items.isNotEmpty() && page * PAGE_SIZE < shTotal
-        val total = when {
-            shHasMore -> (page * PAGE_SIZE) + 1
-            page == 1 -> items.size
-            else -> (page - 1) * PAGE_SIZE + (sh?.items?.size ?: 0)
-        }
-        MangaPage(visible(items), total, (page - 1) * PAGE_SIZE)
+    private suspend fun arabicPage(page: Int, order: MangaOrder): MangaPage {
+        val items = browseArabic(page, order)
+        val offset = (page - 1) * PAGE_SIZE
+        val total = if (items.size >= PAGE_SIZE / 2) Int.MAX_VALUE else offset + items.size
+        return MangaPage(visible(items), total, offset)
     }
 
-    /** English results from MangaPark & MangaKakalot (compat name kept for callers). */
-    suspend fun searchComix(query: String): List<Manga> = try {
-        withTimeoutOrNull(EN_TIMEOUT_MS) { searchEnglish(query) }.orEmpty()
-    } catch (_: CancellationException) {
-        throw CancellationException()
-    } catch (_: Exception) {
-        emptyList()
+    /** Arabic only: 3asq (compat name kept for callers). */
+    suspend fun popularIndonesia(page: Int = 1, type: MangaType? = null): MangaPage = arabicPage(page, MangaOrder.POPULAR)
+
+    /** Arabic only: 3asq search (compat name kept for callers). */
+    suspend fun searchIndonesia(query: String): List<Manga> = visible(searchArabic(query.trim()))
+
+    /** Arabic only: 3asq search on page 1, empty afterwards (compat name kept for callers). */
+    suspend fun searchIndonesiaPaged(query: String, page: Int = 1): MangaPage {
+        val items = if (page == 1) searchArabic(query.trim()).distinctBy { it.id } else emptyList()
+        return MangaPage(visible(items), items.size, (page - 1) * PAGE_SIZE)
     }
 
-    /** Popular English titles from MangaPark & MangaKakalot (compat name kept for callers). */
-    suspend fun popularComix(page: Int = 1, type: MangaType? = null): MangaPage {
-        val items = runSuspendCatching { withTimeoutOrNull(EN_TIMEOUT_MS) { browseEnglish(page, MangaOrder.POPULAR) } }.getOrNull().orEmpty()
-        val total = if (items.size >= PAGE_SIZE / 2) Int.MAX_VALUE else items.size
-        return MangaPage(visible(items), total, (page - 1) * PAGE_SIZE)
-    }
+    /** 3asq only: the Arabic catalogue this fork lists. */
+    suspend fun searchArabicOnly(query: String): List<Manga> = visible(searchArabic(query.trim()))
 
-    /** Popular Komiku titles; [page] is 1-based, 10 per page. */
+    /** Arabic only: no English manga source in this fork (compat name kept for callers). */
+    suspend fun searchComix(query: String): List<Manga> = emptyList()
+
+    /** Arabic only: 3asq popular page (compat name kept for callers). */
+    suspend fun popularComix(page: Int = 1, type: MangaType? = null): MangaPage = arabicPage(page, MangaOrder.POPULAR)
+
+    /** Arabic only: 3asq popular page (compat name kept for callers). */
     suspend fun popularKomiku(page: Int = 1, type: MangaType? = null, genre: String? = null): MangaPage =
-        komiku?.browse("meta_value_num", page, type?.slug, genre)?.let { it.copy(items = visible(it.items)) }
-            ?: MangaPage(emptyList(), 0, 0)
+        arabicPage(page, MangaOrder.POPULAR)
 
     fun language(): String = appLanguage()
 

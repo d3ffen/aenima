@@ -354,4 +354,20 @@
     <string name="mine_download_engine_adm">ADM</string>
     <string name="mine_download_engine_desc">ADM（高级下载管理器）接管链接并自行下载；这些下载不会显示在媒体库中，也无法在应用内离线观看。</string>
     <string name="mine_download_running_speed">%1$d%% • %2$s · %3$s/秒</string>
+    <string name="download_notification_channel">下载</string>
+    <string name="download_notification_progress">%1$d%% • %2$s / %3$s · %4$s/秒</string>
+    <string name="download_notification_preparing">正在准备…</string>
+    <string name="download_notification_waiting_wifi">正在等待 Wi-Fi</string>
+    <string name="download_eta_left">剩余 %1$s</string>
+    <string name="watch_msg_preparing_progress">正在准备 %1$d / %2$d…</string>
+    <string name="home_newest_additions">最新添加</string>
+    <string name="home_newest_additions_subtitle">Anime3rb 最新收录</string>
+    <plurals name="download_notification_title">
+        <item quantity="other">正在下载 %1$d 集</item>
+    </plurals>
+    <string name="whats_new_body_1_0_10">• 恢复「仅 Wi-Fi 下载」限制
+• 探索页只显示 Anime3rb 动画和 3asq 漫画
+• 下载：暂停/继续、失败后重试、剩余时间和进度通知
+• 「最受欢迎」栏改为「最新添加」
+• 主页用上次保存的数据即时打开；应用默认以阿拉伯语启动</string>
 </resources>

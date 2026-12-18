@@ -355,7 +355,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourc
             item {
                 var languageTag by remember { mutableStateOf(currentLanguageTag(context)) }
                 // Language names stay in their own language on purpose.
-                val languages = listOf("ar" to "العربية", null to stringResource(R.string.mine_language_system), "en" to "English", "zh-CN" to "中文（简体）")
+                val languages = listOf("ar" to "العربية", "en" to "English", "zh-CN" to "中文（简体）")
                 ChoiceRow(Icons.Rounded.Language, stringResource(R.string.mine_language), languages.map { it.first }, languageTag, { tag -> languages.first { it.first == tag }.second }) { tag ->
                     languageTag = tag
                     (context as? Activity)?.let { setAppLanguage(it, tag) }

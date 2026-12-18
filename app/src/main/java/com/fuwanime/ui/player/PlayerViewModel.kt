@@ -369,6 +369,18 @@ class PlayerViewModel(
         }
     }
 
+    /** Pauses the episode's download; the parts stay on disk so resume continues from them. */
+    fun pauseDownload() {
+        val id = _state.value.episode.id
+        viewModelScope.launch { downloads.pause(id) }
+    }
+
+    /** Resumes a paused download, or retries a failed one. */
+    fun resumeDownload() {
+        val id = _state.value.episode.id
+        viewModelScope.launch { downloads.resume(id) }
+    }
+
     private fun postMessage(text: UiText) = _state.update { it.copy(message = text) }
     fun messageShown() = _state.update { it.copy(message = null) }
 

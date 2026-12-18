@@ -349,16 +349,8 @@ private fun HomeScreen(
                 }
             }
 
-            if (feed.loading || feed.latestTitles.isNotEmpty()) {
-                item(key = "latest_titles") {
-                    Section(stringResource(R.string.home_just_added), subtitle = stringResource(R.string.home_just_added_subtitle)) {
-                        PosterRow(feed.latestTitles, feed.loading, { onAnimeClick(it, "home-latest-titles") }, origin = "home-latest-titles")
-                    }
-                }
-            }
-
             item(key = "popular") {
-                Section(stringResource(R.string.common_sort_popular), subtitle = stringResource(R.string.browse_home_popular_subtitle), onSeeAll = { onExplore(null) }) {
+                Section(stringResource(R.string.home_newest_additions), subtitle = stringResource(R.string.home_newest_additions_subtitle), onSeeAll = { onExplore(null) }) {
                     val top = feed.popular.take(4)
                     if (top.isEmpty()) {
                         PosterRow(top, feed.loading, { onAnimeClick(it, "home-popular") })

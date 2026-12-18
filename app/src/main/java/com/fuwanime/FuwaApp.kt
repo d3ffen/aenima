@@ -119,7 +119,7 @@ class AppContainer(private val app: Application) {
     val animeRepository = AnimeRepository(
         AnimeApiService.create(apiHttpClient),
         AnimeApiService.create(apiHttpClient.newBuilder().addInterceptor(ForceCache).build()),
-        anime3rb = Anime3rbSource(httpClient, base = remoteBase("a3", Anime3rbSource.BASE)),
+        anime3rb = Anime3rbSource(httpClient, base = remoteBase("a3", Anime3rbSource.BASE), cacheDir = File(app.filesDir, "a3_cache")),
         animeSlayer = AnimeSlayerSource(httpClient, base = remoteBase("as", AnimeSlayerSource.BASE)),
         kuramanime = KuramanimeSource(httpClient, mature = { !settingsStore.hideMature.first() }, base = remoteBase("kr", KuramanimeSource.BASE)),
         animekompi = AnimekompiSource(httpClient, mature = { !settingsStore.hideMature.first() }, base = akBase),
@@ -305,6 +305,7 @@ class FuwaApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        com.fuwanime.util.ensureDefaultArabicLanguage(this)
         com.fuwanime.crash.installCrashHandler(crashStore)
         container = AppContainer(this)
         // No download can be alive at process start; this clears an APK left by a crash or kill.

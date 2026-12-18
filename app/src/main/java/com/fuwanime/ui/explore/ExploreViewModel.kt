@@ -145,31 +145,14 @@ class ExploreViewModel(
     val hideMature: StateFlow<Boolean> =
         settingsStore.hideMature.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    private val raw = mutableListOf<Anime>()
-    private val seen = HashSet<String>()
-    private var nextPage = 0
-    private var legacyEnd = false
-
-    /** Next browse page and exhaustion per extra catalogue ("kr", "ak", "od"); the first pages come from the search* loaders. */
-    private val cataloguePage = mutableMapOf("kr" to 4, "ak" to 4, "od" to 2)
-    private val catalogueEnd = mutableSetOf<String>()
+    /** Arabic only: Anime3rb is the single anime catalogue. */
+    private var anime3rbRaw = emptyList<Anime>()
+    private var anime3rbNextPage = 3
+    private var anime3rbEnd = true
+    private var anime3rbJob: Job? = null
+    private var mangaJob: Job? = null
     private var loadJob: Job? = null
     private var debounceJob: Job? = null
-    private var kuramanimeJob: Job? = null
-    private var kuramanimeRaw = emptyList<Anime>()
-    private var mangaJob: Job? = null
-    private var animekompiJob: Job? = null
-    private var animekompiRaw = emptyList<Anime>()
-    private var otakudesuJob: Job? = null
-    private var otakudesuRaw = emptyList<Anime>()
-    private var anime3rbJob: Job? = null
-    private var anime3rbRaw = emptyList<Anime>()
-    private var animeSlayerJob: Job? = null
-    private var animeSlayerRaw = emptyList<Anime>()
-    private var donghuaJob: Job? = null
-    private var donghuaRaw = emptyList<Anime>()
-    private var donghuaPage = 0
-    private var donghuaEnd = false
 
     init {
         viewModelScope.launch {
@@ -180,9 +163,7 @@ class ExploreViewModel(
             reload()
         }
         viewModelScope.launch {
-            settingsStore.hideMature.distinctUntilChanged().drop(1).collect {
-                reload()
-            }
+            settingsStore.hideMature.distinctUntilChanged().drop(1).collect { reload() }
         }
     }
 
@@ -207,7 +188,7 @@ class ExploreViewModel(
 
     fun toggleGenre(genre: String) = updateFilters { it.copy(genres = if (genre in it.genres) it.genres - genre else it.genres + genre) }
     fun setStatus(status: StatusFilter) = updateFilters { it.copy(status = status) }
-    fun setType(type: TypeFilter) = updateFilters { it.copy(type = type) }
+    fun setType(type: TypeFilter) = updateFilters { it.copy(type = if (type == TypeFilter.DONGHUA) TypeFilter.ALL else type) }
     fun setSort(sort: SortOrder) = updateFilters { it.copy(sort = sort) }
 
     fun setKind(kind: SearchKind) {
@@ -237,7 +218,7 @@ class ExploreViewModel(
         val after = change(before)
         if (after == before) return
         _state.update { it.copy(filters = after) }
-        // Sort, query, type and genre affect the server query; status is filtered client-side.
+        // Sort, query, type and genre affect the query; status is filtered client-side.
         if (after.sort != before.sort || after.query != before.query || after.type != before.type ||
             after.genres != before.genres
         ) reload()
@@ -246,179 +227,39 @@ class ExploreViewModel(
 
     fun reload() {
         loadJob?.cancel()
-        donghuaJob?.cancel()
+        anime3rbJob?.cancel()
         mangaJob?.cancel()
-        kuramanimeJob?.cancel()
-        animekompiJob?.cancel()
-        otakudesuJob?.cancel()
         val f = _state.value.filters
-        raw.clear()
-        seen.clear()
-        nextPage = 0
-        // Arabic only: the legacy animein API (Rapsodi) is not browsed at all any more, so Explore lists exactly what
-        // 3rb and Anime Slayer return.
-        legacyEnd = true
-        cataloguePage.putAll(mapOf("kr" to 4, "ak" to 4, "od" to 2))
-        catalogueEnd.clear()
-        // Keyword searches return one result list; only idle browsing has more catalogue pages.
-        if (f.query.trim().length >= 2 || f.type == TypeFilter.DONGHUA) catalogueEnd.addAll(listOf("kr", "ak", "od"))
-        kuramanimeRaw = emptyList()
-        animekompiRaw = emptyList()
-        otakudesuRaw = emptyList()
         anime3rbRaw = emptyList()
-        animeSlayerRaw = emptyList()
-        donghuaRaw = emptyList()
-        donghuaPage = 0
-        donghuaEnd = false
+        anime3rbNextPage = 3
+        anime3rbEnd = true
         val showAnime = f.kind.includesAnime
         _state.update {
             it.copy(
                 results = emptyList(),
                 mangaResults = if (f.kind.includesManga) it.mangaResults else emptyList(),
                 loading = showAnime,
+                loadingMore = false,
                 endReached = !showAnime,
                 error = null,
+                kuramanimeLoading = false,
+                animekompiLoading = false,
+                otakudesuLoading = false,
+                animeSlayerLoading = false,
+                donghuaLoading = false,
+                anime3rbLoading = showAnime,
+                mangaLoading = f.kind.includesManga,
             )
         }
         if (!showAnime) {
-            mangaJob?.cancel()
-            kuramanimeJob?.cancel()
-            animekompiJob?.cancel()
-            otakudesuJob?.cancel()
-            donghuaJob?.cancel()
-            _state.update { it.copy(kuramanimeLoading = false, animekompiLoading = false, otakudesuLoading = false, anime3rbLoading = false, animeSlayerLoading = false, donghuaLoading = false, mangaLoading = false) }
-        } else if (f.type == TypeFilter.DONGHUA) {
-            // Donghua owns its pager; the normal anime catalogs stay out of the list.
-            kuramanimeJob?.cancel()
-            animekompiJob?.cancel()
-            otakudesuJob?.cancel()
-            _state.update { it.copy(kuramanimeLoading = false, animekompiLoading = false, otakudesuLoading = false, anime3rbLoading = false, animeSlayerLoading = false) }
-            loadMore()
+            _state.update { it.copy(mangaLoading = false) }
         } else {
-            loadMore()
-            searchKuramanime(f.query)
-            searchAnimekompi(f.query)
-            searchOtakudesu(f.query)
             searchAnime3rb(f.query)
-            searchAnimeSlayer(f.query)
         }
         if (f.kind.includesManga) searchManga(f.query) else _state.update { it.copy(mangaResults = emptyList(), mangaLoading = false) }
     }
 
-    /** Manga hits for kinds that include manga; anime-only runs never call the manga sources. */
-    private fun searchManga(query: String) {
-        mangaJob?.cancel()
-        if (!_state.value.filters.kind.includesManga) {
-            _state.update { it.copy(mangaResults = emptyList(), mangaLoading = false) }
-            return
-        }
-        val q = query.trim()
-        if (q.length < 2) {
-            _state.update { it.copy(mangaResults = emptyList(), mangaLoading = false) }
-            return
-        }
-        mangaJob = viewModelScope.launch {
-            _state.update { it.copy(mangaLoading = true) }
-            val (local, english) = coroutineScope {
-                val id = async {
-                    try {
-                        (1..3).flatMap { page -> mangaRepository.searchIndonesiaPaged(q, page).items }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
-                }
-                val en = async { try { mangaRepository.searchComix(q) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() } }
-                id.await() to en.await()
-            }
-            val merged = dedupeByTitle((local + english).distinctBy { it.id })
-                .filter { !hideMature.value || !it.hasMatureTag() }
-                .take(60)
-            _state.update { it.copy(mangaResults = merged, mangaLoading = false) }
-        }
-    }
-
-    /** Kuramanime as an additive anime source: search when typing, popular browse when query is empty. */
-    private fun searchKuramanime(query: String) {
-        kuramanimeJob?.cancel()
-        val q = query.trim()
-        kuramanimeJob = viewModelScope.launch {
-            _state.update { it.copy(kuramanimeLoading = true) }
-            val result = try {
-                if (q.length >= 2) {
-                    repo.kuramanimeSearch(q, includeMature())
-                } else {
-                    coroutineScope {
-                        (1..3).map { page -> async { repo.kuramanimeBrowse("popular", page, includeMature()).getOrDefault(emptyList()) } }
-                            .awaitAll().flatten().let { Result.success(it) }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-            kuramanimeRaw = result.getOrDefault(emptyList()).let { if (q.length >= 2) it.take(50) else it }
-            _state.update { it.copy(kuramanimeLoading = false) }
-            refilter(fillPage = false)
-        }
-    }
-
-    /** Animekompi as an additive anime source: search when typing, popular browse when query is empty. */
-    private fun searchAnimekompi(query: String) {
-        animekompiJob?.cancel()
-        val q = query.trim()
-        animekompiJob = viewModelScope.launch {
-            _state.update { it.copy(animekompiLoading = true) }
-            val result = try {
-                if (q.length >= 2) {
-                    repo.animekompiSearch(q, includeMature())
-                } else {
-                    coroutineScope {
-                        (1..3).map { page -> async { repo.animekompiBrowse("popular", page, includeMature()).getOrDefault(emptyList()) } }
-                            .awaitAll().flatten().let { Result.success(it) }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-            animekompiRaw = result.getOrDefault(emptyList()).let { if (q.length >= 2) it.take(50) else it }
-            _state.update { it.copy(animekompiLoading = false) }
-            refilter(fillPage = false)
-        }
-    }
-
-    /** Otakudesu as an additive anime source: search when typing, ongoing plus complete listings when idle. */
-    /** Anime Slayer: Arabic catalogue with its own Arabic descriptions; newest episodes when the query is empty. */
-    private fun searchAnimeSlayer(query: String) {
-        animeSlayerJob?.cancel()
-        val q = query.trim()
-        animeSlayerJob = viewModelScope.launch {
-            _state.update { it.copy(animeSlayerLoading = true) }
-            val result = try {
-                if (q.length >= 2) {
-                    repo.animeSlayerSearch(q, includeMature())
-                } else {
-                    coroutineScope {
-                        (1..2).map { page -> async { repo.animeSlayerLatest(page, includeMature()).getOrDefault(emptyList()) } }
-                            .awaitAll().flatten().let { Result.success(it) }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-            animeSlayerRaw = result.getOrDefault(emptyList()).let { if (q.length >= 2) it.take(50) else it }
-            _state.update { it.copy(animeSlayerLoading = false) }
-            refilter(fillPage = false)
-        }
-    }
-
-    /** Anime3rb as the Arabic catalogue: search when typing, newest additions when the query is empty. */
+    /** Anime3rb is the only anime catalogue: search when typing, newest pages when the query is empty. */
     private fun searchAnime3rb(query: String) {
         anime3rbJob?.cancel()
         val q = query.trim()
@@ -426,10 +267,11 @@ class ExploreViewModel(
             _state.update { it.copy(anime3rbLoading = true) }
             val result = try {
                 if (q.length >= 2) {
+                    anime3rbEnd = true
                     repo.anime3rbSearch(q, includeMature())
                 } else {
                     coroutineScope {
-                        (1..2).map { page -> async { repo.anime3rbLatest(page, includeMature()).getOrDefault(emptyList()) } }
+                        (1..2).map { page -> async { repo.anime3rbBrowse(page, includeMature()).getOrDefault(emptyList()) } }
                             .awaitAll().flatten().let { Result.success(it) }
                     }
                 }
@@ -438,209 +280,110 @@ class ExploreViewModel(
             } catch (e: Exception) {
                 Result.failure(e)
             }
-            anime3rbRaw = result.getOrDefault(emptyList()).let { if (q.length >= 2) it.take(50) else it }
-            _state.update { it.copy(anime3rbLoading = false) }
-            refilter(fillPage = false)
-        }
-    }
-
-    private fun searchOtakudesu(query: String) {
-        otakudesuJob?.cancel()
-        val q = query.trim()
-        otakudesuJob = viewModelScope.launch {
-            _state.update { it.copy(otakudesuLoading = true) }
-            val result = try {
-                if (q.length >= 2) {
-                    repo.otakudesuSearch(q, includeMature())
-                } else {
-                    coroutineScope {
-                        listOf("ongoing", "complete").map { order -> async { repo.otakudesuBrowse(order, 1, includeMature()).getOrDefault(emptyList()) } }
-                            .awaitAll().flatten().let { Result.success(it) }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
+            val items = result.getOrDefault(emptyList()).let { if (q.length >= 2) it.take(50) else it }.distinctBy { it.id }
+            anime3rbRaw = items
+            anime3rbNextPage = 3
+            anime3rbEnd = q.length >= 2 || items.isEmpty()
+            _state.update {
+                it.copy(
+                    anime3rbLoading = false,
+                    loading = false,
+                    endReached = anime3rbEnd,
+                    error = result.exceptionOrNull()?.takeIf { items.isEmpty() }?.friendlyText(),
+                )
             }
-            otakudesuRaw = result.getOrDefault(emptyList()).let { if (q.length >= 2) it.take(50) else it }
-            _state.update { it.copy(otakudesuLoading = false) }
             refilter(fillPage = false)
         }
     }
 
     fun loadMore() {
         val s = _state.value
-        if (!s.filters.kind.includesAnime || s.endReached || (loadJob?.isActive == true)) return
-        if (s.filters.type == TypeFilter.DONGHUA) {
-            loadMoreDonghua()
-            return
-        }
+        if (!s.filters.kind.includesAnime || s.endReached || s.loading || s.loadingMore || s.anime3rbLoading) return
+        if (s.filters.query.trim().length >= 2) return
+        if (loadJob?.isActive == true) return
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(loadingMore = !it.loading, error = null) }
-            val startCount = _state.value.results.size
-            // Genre/status filtering can be client-side, so keep fetching until enough new matches show up.
-            repeat(MAX_PAGES_PER_BATCH) {
-                val f = _state.value.filters
-                var progressed = false
-                if (!legacyEnd) {
-                    val page = repo.explore(nextPage, f.sort, f.query, f.type.apiType, f.genres.sorted().firstOrNull(), includeMature = includeMature()).getOrElse { e ->
-                        _state.update { it.copy(loading = false, loadingMore = false, error = e.friendlyText()) }
-                        return@launch
-                    }
-                    nextPage++
-                    page.forEach { if (seen.add(it.id)) raw += it }
-                    if (page.size < AnimeApiService.EXPLORE_PAGE_SIZE) legacyEnd = true
-                    progressed = true
-                }
-                if (loadCataloguePages()) progressed = true
-                val end = exploreEnded(legacyEnd, listOf("kr", "ak", "od").map { it in catalogueEnd })
-                if (end) _state.update { it.copy(endReached = true) }
-                val matches = refilter(fillPage = false)
-                if (end || !progressed || matches - startCount >= MIN_BATCH) {
-                    _state.update { it.copy(loading = false, loadingMore = false) }
-                    return@launch
-                }
-            }
-            _state.update { it.copy(loading = false, loadingMore = false) }
-        }
-    }
-
-    /** Fetches the next page of every extra catalogue that still has one and finished its first load; true when any was asked. */
-    private suspend fun loadCataloguePages(): Boolean = false // Indonesian catalogues are no longer browsed
-
-    private suspend fun nextCataloguePage(key: String, current: List<Anime>, fetch: suspend (Int) -> List<Anime>?): List<Anime> {
-        val page = cataloguePage.getValue(key)
-        val items = fetch(page)
-        cataloguePage[key] = page + 1
-        val known = current.mapTo(HashSet()) { it.id }
-        if (items == null || pageExhausted(items, known)) {
-            catalogueEnd += key
-            return current
-        }
-        return current + items.filter { it.id !in known }
-    }
-
-    /** Donghua has its own pager: browse pages when idle, one search batch when a keyword is typed. */
-    private fun loadMoreDonghua() {
-        if (donghuaEnd || donghuaJob?.isActive == true) return
-        val f = _state.value.filters
-        val q = f.query.trim()
-        donghuaJob = viewModelScope.launch {
-            _state.update { it.copy(donghuaLoading = true, loadingMore = !it.loading, loading = false, error = null) }
+            _state.update { it.copy(loadingMore = true) }
+            val page = anime3rbNextPage
             val result = try {
-                if (q.length >= 2) {
-                    donghuaEnd = true
-                    repo.rajadonghuaSearch(q, includeMature()).map { it.take(50) }
-                } else {
-                    donghuaPage++
-                    val order = when (f.sort) {
-                        SortOrder.POPULAR -> "popular"
-                        SortOrder.LATEST -> "latest"
-                        SortOrder.TITLE -> "title"
-                    }
-                    repo.rajadonghuaBrowse(order, donghuaPage, includeMature()).map { items ->
-                        // A short page means the catalog is exhausted.
-                        if (items.size < DONGHUA_PAGE_SIZE) donghuaEnd = true
-                        items
-                    }
-                }
+                repo.anime3rbBrowse(page, includeMature())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
-            result.onSuccess { items -> items.forEach { if (seen.add(it.id)) donghuaRaw += it } }
-                .onFailure { e -> _state.update { it.copy(error = e.friendlyText()) } }
-            _state.update { it.copy(donghuaLoading = false, loadingMore = false, endReached = donghuaEnd) }
+            val items = result.getOrDefault(emptyList())
+            if (items.isEmpty() || result.isFailure) {
+                anime3rbEnd = true
+            }
+            if (items.isNotEmpty()) {
+                anime3rbNextPage = page + 1
+                anime3rbRaw = (anime3rbRaw + items).distinctBy { it.id }
+            }
+            _state.update {
+                it.copy(
+                    loadingMore = false,
+                    endReached = anime3rbEnd,
+                    error = result.exceptionOrNull()?.friendlyText() ?: it.error,
+                )
+            }
+            refilter(fillPage = false)
+        }
+    }
+
+    /** Manga hits from 3asq, the only manga source this fork lists. */
+    private fun searchManga(query: String) {
+        mangaJob?.cancel()
+        val q = query.trim()
+        if (q.length < 2 || !_state.value.filters.kind.includesManga) {
+            _state.update { it.copy(mangaResults = emptyList(), mangaLoading = false) }
+            return
+        }
+        mangaJob = viewModelScope.launch {
+            _state.update { it.copy(mangaLoading = true) }
+            val items = try {
+                mangaRepository.searchArabicOnly(q)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val merged = dedupeByTitle(items.distinctBy { it.id })
+                .filter { !hideMature.value || !it.hasMatureTag() }
+                .take(60)
+            _state.update { it.copy(mangaResults = merged, mangaLoading = false) }
             refilter(fillPage = false)
         }
     }
 
     private fun refilter(fillPage: Boolean): Int {
         val f = _state.value.filters
-        val filtered = if (!f.kind.includesAnime) emptyList() else raw.filter { a ->
-            matchesGenres(a, f.genres) &&
+        val a3Filtered = if (!f.kind.includesAnime) emptyList() else anime3rbRaw.filter { a ->
+            (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
                 when (f.status) {
                     StatusFilter.ALL -> true
                     StatusFilter.ONGOING -> a.isOngoing
                     StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
                 } &&
-                // Server-filtered pages already match; keyword searches are type-filtered here.
                 f.type.matches(a) &&
                 animeAllowed(a)
         }
-        val krFiltered = if (!f.kind.includesAnime || f.type == TypeFilter.DONGHUA) emptyList() else kuramanimeRaw.filter { a ->
-            // For explicit searches, trust the source's keyword match; for browse, apply local filters.
-            (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
-                when (f.status) {
-                    StatusFilter.ALL -> true
-                    StatusFilter.ONGOING -> a.isOngoing
-                    StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
-                } && f.type.matches(a) && animeAllowed(a)
-        }
-        val akFiltered = if (!f.kind.includesAnime || f.type == TypeFilter.DONGHUA) emptyList() else animekompiRaw.filter { a ->
-            (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
-                when (f.status) {
-                    StatusFilter.ALL -> true
-                    StatusFilter.ONGOING -> a.isOngoing
-                    StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
-                } && f.type.matches(a) && animeAllowed(a)
-        }
-        val odFiltered = if (!f.kind.includesAnime || f.type == TypeFilter.DONGHUA) emptyList() else otakudesuRaw.filter { a ->
-            (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
-                when (f.status) {
-                    StatusFilter.ALL -> true
-                    StatusFilter.ONGOING -> a.isOngoing
-                    StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
-                } && f.type.matches(a) && animeAllowed(a)
-        }
-        val a3Filtered = if (!f.kind.includesAnime || f.type == TypeFilter.DONGHUA) emptyList() else anime3rbRaw.filter { a ->
-            (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
-                when (f.status) {
-                    StatusFilter.ALL -> true
-                    StatusFilter.ONGOING -> a.isOngoing
-                    StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
-                } && f.type.matches(a) && animeAllowed(a)
-        }
-        val asFiltered = if (!f.kind.includesAnime || f.type == TypeFilter.DONGHUA) emptyList() else animeSlayerRaw.filter { a ->
-            (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
-                when (f.status) {
-                    StatusFilter.ALL -> true
-                    StatusFilter.ONGOING -> a.isOngoing
-                    StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
-                } && f.type.matches(a) && animeAllowed(a)
-        }
-        val rjdFiltered = if (!f.kind.includesAnime || f.type == TypeFilter.DONGHUA) emptyList() else donghuaRaw.filter { a ->
-            (f.query.trim().length >= 2 || matchesGenres(a, f.genres)) &&
-                when (f.status) {
-                    StatusFilter.ALL -> true
-                    StatusFilter.ONGOING -> a.isOngoing
-                    StatusFilter.FINISHED -> !a.isOngoing && !a.isUpcoming
-                } && f.type.matches(a) && animeAllowed(a)
-        }
-        // Sources merge into one deduped list, Anime3rb first (Arabic titles, Arabic subs); donghua only ever appears through its own chip.
-        val merged = (a3Filtered + asFiltered + odFiltered + filtered + krFiltered + akFiltered + rjdFiltered)
+        val merged = a3Filtered
             .distinctBy { it.id }
             .distinctBy { titleKey(it.title).ifEmpty { it.title.trim().lowercase() } }
         val mangaShown = if (f.kind.includesManga) {
             _state.value.mangaResults.filter { m ->
                 matchesGenres(m, f.genres) &&
-                f.type.matchesManga(m) &&
+                    f.type.matchesManga(m) &&
                     (f.query.trim().length >= 2 || f.genres.isEmpty()) &&
-                    !hideMature.value || !m.hasMatureTag()
+                    (!hideMature.value || !m.hasMatureTag())
             }
         } else emptyList()
         _state.update { it.copy(results = merged, mangaResults = mangaShown) }
-        if (fillPage) {
-            if (merged.size < MIN_BATCH && !_state.value.endReached) loadMore()
-        }
+        if (fillPage && merged.size < MIN_BATCH && !_state.value.endReached) loadMore()
         return merged.size + mangaShown.size
     }
 
     private companion object {
         const val MIN_BATCH = 18
-        const val MAX_PAGES_PER_BATCH = 6
-        const val DONGHUA_PAGE_SIZE = 48
     }
 }

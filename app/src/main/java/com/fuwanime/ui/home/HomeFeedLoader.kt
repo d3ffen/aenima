@@ -10,6 +10,7 @@ import com.fuwanime.util.UiText
 import com.fuwanime.util.friendlyText
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import java.io.IOException
 
 val OFFLINE_EMPTY = UiText(R.string.common_offline_empty)
 
@@ -22,18 +23,38 @@ data class FeedResult(
     val topRated: List<Anime> = emptyList(),
     /** Anime3rb `catalog:classics` ("أعمال كلاسيكية"). */
     val classics: List<Anime> = emptyList(),
-    /** Anime3rb `latest_titles` ("آخر الأنميات المضافة"). */
-    val latestTitles: List<Anime> = emptyList(),
     val latest: List<LatestRelease>?,
     val error: Throwable?,
 ) {
     val hasData: Boolean get() = !popular.isNullOrEmpty() || season.isNotEmpty() || topRated.isNotEmpty() ||
-        classics.isNotEmpty() || latestTitles.isNotEmpty() || !latest.isNullOrEmpty()
+        classics.isNotEmpty() || !latest.isNullOrEmpty()
 }
 
 class HomeFeedLoader(private val anime: AnimeRepository, private val today: Day) {
 
     suspend fun fetch(cacheOnly: Boolean): FeedResult = coroutineScope {
+        if (cacheOnly) {
+            // Cache-first Home: read the payload saved by an earlier run (instant start / offline), no network.
+            val home = anime.arabicCachedHome()
+            val popular = anime.arabicCachedPopular()
+            val sections = home?.sections.orEmpty()
+            fun items(key: String) = sections.firstOrNull { it.key == key }?.items.orEmpty()
+            val season = items("catalog:seasonal")
+            val topRated = items("catalog:top-rated")
+            val classics = items("catalog:classics")
+            if ((popular.isNullOrEmpty()) && season.isEmpty() && topRated.isEmpty() && classics.isEmpty() && home?.latestEpisodes.isNullOrEmpty()) {
+                return@coroutineScope FeedResult(popular = null, today = emptyList(), season = emptyList(), latest = null, error = IOException("no cached feed"))
+            }
+            return@coroutineScope FeedResult(
+                popular = popular,
+                today = emptyList(),
+                season = season,
+                topRated = topRated,
+                classics = classics,
+                latest = (home?.latestEpisodes.orEmpty()).take(LATEST_LIMIT),
+                error = null,
+            )
+        }
         // Arabic only: 3rb + Anime Slayer. The old animein API (Rapsodi) and its schedule rail are gone, so nothing
         // that no Arabic catalogue carries can reach the Beranda screen.
         val popularJob = async { anime.arabicPopular(page = 1) }
@@ -41,21 +62,18 @@ class HomeFeedLoader(private val anime: AnimeRepository, private val today: Day)
         val seasonJob = async { anime.arabicAirNow() }
         val topRatedJob = async { anime.arabicTopRated() }
         val classicsJob = async { anime.arabicClassics() }
-        val latestTitlesJob = async { anime.arabicLatestTitles() }
         val latestJob = async { anime.arabicLatestEpisodes() }
 
         val popular = popularJob.await()
         val season = seasonJob.await().getOrDefault(emptyList())
         val topRated = topRatedJob.await().getOrDefault(emptyList())
         val classics = classicsJob.await().getOrDefault(emptyList())
-        val latestTitles = latestTitlesJob.await().getOrDefault(emptyList())
         FeedResult(
             popular = popular.getOrNull(),
             today = emptyList(), // no Arabic schedule endpoint; the rail stays hidden
             season = season,
             topRated = topRated,
             classics = classics,
-            latestTitles = latestTitles,
             latest = latestJob.await().getOrNull()?.take(LATEST_LIMIT),
             error = popular.exceptionOrNull()?.takeIf { season.isEmpty() },
         )
@@ -85,7 +103,6 @@ fun HomeFeed.reduce(
         thisSeason = result.season,
         topRated = result.topRated,
         classics = result.classics,
-        latestTitles = result.latestTitles,
         latest = result.latest.orEmpty(),
         loading = false,
         syncing = true,
@@ -97,7 +114,6 @@ fun HomeFeed.reduce(
         thisSeason = result.season,
         topRated = result.topRated,
         classics = result.classics,
-        latestTitles = result.latestTitles,
         latest = result.latest ?: latest,
         loading = false,
         stale = servedFromCache,

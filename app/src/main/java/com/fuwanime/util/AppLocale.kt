@@ -34,6 +34,17 @@ private fun Context.localePrefs() = getSharedPreferences(PREFS, Context.MODE_PRI
 
 fun savedLanguageTag(context: Context): String? = context.localePrefs().getString(KEY_TAG, null)?.ifEmpty { null }
 
+/** First launch of a fresh install starts in Arabic; the user can still pick English or Chinese in Settings. */
+fun ensureDefaultArabicLanguage(context: Context) {
+    if (savedLanguageTag(context) != null) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val manager = context.getSystemService(LocaleManager::class.java) ?: return
+        if (manager.applicationLocales.isEmpty) manager.applicationLocales = LocaleList.forLanguageTags("ar")
+    } else {
+        context.localePrefs().edit().putString(KEY_TAG, "ar").apply()
+    }
+}
+
 /** [tag] null = follow the system. Below API 33 the choice is stored by us and the activity recreated. */
 fun setAppLanguage(activity: Activity, tag: String?) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -360,7 +360,12 @@ class DetailViewModel(
             if (inRange.size > targets.size) say(R.string.watch_msg_more_in_range, MAX_BULK_DOWNLOAD)
             val prefs = settings.settings.first()
             _messages.value = { it.getQuantityString(R.plurals.watch_msg_preparing_count, targets.size, targets.size) }
-            downloads.downloadBatch(anime, targets, prefs.downloadQuality, prefs.downloadWifiOnly)
+            downloads.downloadBatch(
+                anime, targets, prefs.downloadQuality, prefs.downloadWifiOnly,
+                onProgress = { done, total ->
+                    _messages.value = { res -> res.getString(R.string.watch_msg_preparing_progress, done, total) }
+                },
+            )
                 .onSuccess { (outcome, count) ->
                     _messages.value = { res ->
                         when (outcome) {

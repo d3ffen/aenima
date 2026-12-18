@@ -354,4 +354,20 @@
     <string name="mine_download_engine_adm">ADM</string>
     <string name="mine_download_engine_desc">يستلم ADM الرابط ويتولى التنزيل بنفسه؛ لا تظهر هذه التنزيلات في المكتبة ولا يمكن مشاهدتها دون اتصال من التطبيق.</string>
     <string name="mine_download_running_speed">%1$d%% • %2$s · %3$s/ث</string>
+    <string name="download_notification_channel">التنزيلات</string>
+    <string name="download_notification_progress">%1$d%% • %2$s / %3$s · %4$s/ث</string>
+    <string name="download_notification_preparing">جاري التحضير…</string>
+    <string name="download_notification_waiting_wifi">في انتظار Wi-Fi</string>
+    <string name="download_eta_left">باقي %1$s</string>
+    <string name="watch_msg_preparing_progress">جاري تحضير %1$d / %2$d…</string>
+    <string name="home_newest_additions">أحدث الإضافات</string>
+    <string name="home_newest_additions_subtitle">أحدث ما أُضيف إلى أنمي عرب</string>
+    <plurals name="download_notification_title">
+        <item quantity="other">جاري تنزيل %1$d حلقة</item>
+    </plurals>
+    <string name="whats_new_body_1_0_10">• عاد احترام خيار «التنزيل على Wi-Fi فقط»
+• صفحة الاستكشاف تعرض الآن أنمي Anime3rb ومانغا 3asq فقط
+• التنزيلات: إيقاف مؤقت واستئناف، إعادة المحاولة بعد الفشل، الوقت المتبقي، وإشعار بالتقدم
+• قسم «الأكثر شعبية» أصبح «أحدث الإضافات»
+• الرئيسية تفتح فورًا بآخر بيانات محفوظة؛ والتطبيق يبدأ بالعربية افتراضيًا</string>
 </resources>

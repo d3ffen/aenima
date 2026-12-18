@@ -104,6 +104,7 @@ import com.fuwanime.ui.motion.sharedEpisodeKey
 import com.fuwanime.ui.motion.OpenAnime
 import com.fuwanime.data.Anime
 import com.fuwanime.util.formatBytes
+import com.fuwanime.util.formatDuration
 import com.fuwanime.data.local.DownloadEntity
 import com.fuwanime.data.DownloadState
 import com.fuwanime.data.DownloadRepository
@@ -116,6 +117,8 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
 import com.fuwanime.data.LibraryRepository
 import com.fuwanime.data.CollectionListRepository
 import com.fuwanime.data.local.CollectionItemEntity
@@ -151,6 +154,8 @@ class LibraryViewModel(
         downloadRepo.downloads.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun deleteDownload(episodeId: String) = viewModelScope.launch { downloadRepo.delete(episodeId) }
+    fun pauseDownload(episodeId: String) = viewModelScope.launch { downloadRepo.pause(episodeId) }
+    fun resumeDownload(episodeId: String) = viewModelScope.launch { downloadRepo.resume(episodeId) }
 
     val history: StateFlow<List<WatchHistoryEntity>?> =
         library.continueWatching(500).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -382,7 +387,16 @@ fun LibraryRoute(
                     // Manga downloads sit above the anime ones, one row per title.
                     MangaDownloadRows(mangaDownloads.orEmpty(), onOpen = onMangaClick, onDelete = mangaVm::deleteDownloads)
                     Box(Modifier.weight(1f)) {
-                        DownloadList(downloads, watched, onPlayDownload, onDelete = { vm.deleteDownload(it) }, onDeleteWatched = { vm.deleteWatched() }, showEmpty = mangaDownloads.isNullOrEmpty())
+                        DownloadList(
+                            items = downloads,
+                            watched = watched,
+                            onPlay = onPlayDownload,
+                            onDelete = { vm.deleteDownload(it) },
+                            onDeleteWatched = { vm.deleteWatched() },
+                            onPause = { vm.pauseDownload(it) },
+                            onResume = { vm.resumeDownload(it) },
+                            showEmpty = mangaDownloads.isNullOrEmpty(),
+                        )
                     }
                 }
             }
@@ -788,6 +802,8 @@ private fun DownloadList(
     onPlay: (DownloadEntity) -> Unit,
     onDelete: (String) -> Unit,
     onDeleteWatched: () -> Unit,
+    onPause: (String) -> Unit = {},
+    onResume: (String) -> Unit = {},
     showEmpty: Boolean = true,
 ) {
     if (items == null) return
@@ -867,17 +883,19 @@ private fun DownloadList(
                             DownloadState.DONE -> formatBytes(LocalContext.current.resources, d.totalBytes)
                             DownloadState.QUEUED -> stringResource(R.string.mine_download_queued)
                             DownloadState.PAUSED -> stringResource(R.string.mine_download_paused)
-                            DownloadState.RUNNING ->
+                            DownloadState.RUNNING -> {
+                                val eta = d.etaSeconds?.let { formatDuration(it * 1000) }
                                 if (d.speedBytesPerSec > 0) {
                                     stringResource(
                                         R.string.mine_download_running_speed,
                                         (d.progress * 100).toInt(),
                                         formatBytes(res, d.downloadedBytes),
                                         formatBytes(res, d.speedBytesPerSec),
-                                    )
+                                    ) + (eta?.let { " · " + res.getString(R.string.download_eta_left, it) } ?: "")
                                 } else {
                                     stringResource(R.string.mine_download_running, (d.progress * 100).toInt(), formatBytes(res, d.downloadedBytes))
                                 }
+                            }
                             DownloadState.FAILED -> stringResource(R.string.mine_download_failed)
                         },
                         style = MaterialTheme.typography.labelSmall,
@@ -891,6 +909,30 @@ private fun DownloadList(
                             drawStopIndicator = {},
                             gapSize = 0.dp,
                         )
+                    }
+                }
+                when {
+                    d.state == DownloadState.RUNNING || d.state == DownloadState.QUEUED -> FilledTonalIconButton(
+                        onClick = { onPause(e.episodeId) },
+                        shape = RoundedCornerShape(50),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(Icons.Rounded.Pause, stringResource(R.string.watch_pause), Modifier.size(18.dp))
+                    }
+                    d.state == DownloadState.PAUSED || d.state == DownloadState.FAILED -> FilledTonalIconButton(
+                        onClick = { onResume(e.episodeId) },
+                        shape = RoundedCornerShape(50),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        ),
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, stringResource(R.string.watch_resume), Modifier.size(18.dp))
                     }
                 }
                 FilledTonalIconButton(

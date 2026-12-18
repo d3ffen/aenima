@@ -75,6 +75,7 @@
     <string name="watch_next_episode">Episode berikutnya</string>
     <string name="watch_rewind_10">Mundur 10 detik</string>
     <string name="watch_forward_10">Maju 10 detik</string>
+    <string name="watch_resume">Lanjutkan</string>
     <string name="watch_pause">Jeda</string>
     <string name="watch_play">Putar</string>
     <string name="watch_exit_fullscreen">Keluar layar penuh</string>

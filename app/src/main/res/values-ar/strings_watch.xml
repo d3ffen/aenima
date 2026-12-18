@@ -75,6 +75,7 @@
     <string name="watch_next_episode">الحلقة التالية</string>
     <string name="watch_rewind_10">رجوع 10 ثوان</string>
     <string name="watch_forward_10">تقديم 10 ثوان</string>
+    <string name="watch_resume">استئناف</string>
     <string name="watch_pause">إيقاف مؤقت</string>
     <string name="watch_play">تشغيل</string>
     <string name="watch_exit_fullscreen">الخروج من ملء الشاشة</string>

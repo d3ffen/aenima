@@ -75,6 +75,7 @@
     <string name="watch_next_episode">下一集</string>
     <string name="watch_rewind_10">后退 10 秒</string>
     <string name="watch_forward_10">快进 10 秒</string>
+    <string name="watch_resume">继续</string>
     <string name="watch_pause">暂停</string>
     <string name="watch_play">播放</string>
     <string name="watch_exit_fullscreen">退出全屏</string>

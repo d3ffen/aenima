@@ -354,4 +354,21 @@
     <string name="mine_download_engine_adm">ADM</string>
     <string name="mine_download_engine_desc">ADM (Advanced Download Manager) receives the link and downloads it itself; those downloads do not appear in the Library and cannot be watched offline from the app.</string>
     <string name="mine_download_running_speed">%1$d%% • %2$s · %3$s/s</string>
+    <string name="download_notification_channel">Downloads</string>
+    <string name="download_notification_progress">%1$d%% • %2$s / %3$s · %4$s/s</string>
+    <string name="download_notification_preparing">Preparing…</string>
+    <string name="download_notification_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="download_eta_left">%1$s left</string>
+    <string name="watch_msg_preparing_progress">Preparing %1$d / %2$d…</string>
+    <string name="home_newest_additions">Newest additions</string>
+    <string name="home_newest_additions_subtitle">Newest titles on Anime3rb</string>
+    <plurals name="download_notification_title">
+        <item quantity="one">Downloading %1$d episode</item>
+        <item quantity="other">Downloading %1$d episodes</item>
+    </plurals>
+    <string name="whats_new_body_1_0_10">• Download on Wi-Fi only is enforced again
+• Explore shows only Anime3rb anime and 3asq manga
+• Downloads: pause and resume, Retry after a failure, time left, and a progress notification
+• The \"Most popular\" rail is now \"Newest additions\"
+• Home opens instantly with the last saved feed; the app starts in Arabic by default</string>
 </resources>

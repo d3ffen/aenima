@@ -316,7 +316,7 @@ private fun FilterBar(filters: ExploreFilters, vm: ExploreViewModel) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (filters.kind.includesAnime) item(key = "genre") { GenreChip(filters.genres.size) { genresOpen = true } }
         if (filters.kind.includesAnime) {
-            items(TypeFilter.entries, key = { it.name }) { t ->
+            items(TypeFilter.entries.filter { it != TypeFilter.DONGHUA }, key = { it.name }) { t ->
                 TagChip(stringResource(t.label), onClick = { vm.setType(t) }, selected = t == filters.type)
             }
         }

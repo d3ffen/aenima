@@ -354,4 +354,20 @@
     <string name="mine_download_engine_adm">ADM</string>
     <string name="mine_download_engine_desc">ADM (Advanced Download Manager) menerima tautan dan menanganinya sendiri; unduhan ini tidak muncul di Perpustakaan dan tidak bisa ditonton offline dari aplikasi.</string>
     <string name="mine_download_running_speed">%1$d%% • %2$s · %3$s/dtk</string>
+    <string name="download_notification_channel">Unduhan</string>
+    <string name="download_notification_progress">%1$d%% • %2$s / %3$s · %4$s/dtk</string>
+    <string name="download_notification_preparing">Menyiapkan…</string>
+    <string name="download_notification_waiting_wifi">Menunggu Wi-Fi</string>
+    <string name="download_eta_left">sisa %1$s</string>
+    <string name="watch_msg_preparing_progress">Menyiapkan %1$d / %2$d…</string>
+    <string name="home_newest_additions">Baru ditambahkan</string>
+    <string name="home_newest_additions_subtitle">Judul terbaru di Anime3rb</string>
+    <plurals name="download_notification_title">
+        <item quantity="other">Mengunduh %1$d episode</item>
+    </plurals>
+    <string name="whats_new_body_1_0_10">• Unduhan hanya lewat Wi-Fi kembali ditegakkan
+• Explore hanya menampilkan anime Anime3rb dan manga 3asq
+• Unduhan: jeda dan lanjutkan, Coba lagi setelah gagal, sisa waktu, dan notifikasi progres
+• Baris \"Terpopuler\" kini \"Baru ditambahkan\"
+• Beranda langsung terbuka dengan data tersimpan; aplikasi memakai bahasa Arab secara bawaan</string>
 </resources>

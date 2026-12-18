@@ -630,11 +630,25 @@ class AnimeRepository(
             val now = System.currentTimeMillis()
             a3HomeCache?.let { (at, home) -> if (now - at < A3_HOME_TTL_MS) return@withLock home }
             val home = runCatching { withTimeoutOrNull(A3_HOME_TIMEOUT_MS) { a3.home() } }.getOrNull()
-                ?: return@withLock a3HomeCache?.second
-                    ?: com.fuwanime.data.remote.A3Home(emptyList(), emptyList())
-            if (home.sections.isNotEmpty() || home.latestEpisodes.isNotEmpty()) a3HomeCache = now to home
-            home
+            if (home != null && (home.sections.isNotEmpty() || home.latestEpisodes.isNotEmpty())) {
+                a3HomeCache = now to home
+                return@withLock home
+            }
+            // Network down/slow: show the last payload saved on disk (instant/offline Home) instead of an empty screen.
+            a3.cachedHome()?.let { return@withLock it }
+            return@withLock a3HomeCache?.second ?: com.fuwanime.data.remote.A3Home(emptyList(), emptyList())
         }
+    }
+
+    /** The Home payload saved on disk by an earlier run, or null (used by the cache-first Home load). */
+    suspend fun arabicCachedHome(): com.fuwanime.data.remote.A3Home? = withContext(Dispatchers.IO) {
+        a3HomeCache?.second ?: anime3rb?.takeIf { enabled("a3") }?.cachedHome()
+    }
+
+    /** The saved first page of the "Newest additions" list, or null. */
+    suspend fun arabicCachedPopular(): List<Anime>? = withContext(Dispatchers.IO) {
+        val items = anime3rb?.takeIf { enabled("a3") }?.cachedBrowse()?.items ?: return@withContext null
+        remember(visible(items))
     }
 
     private suspend fun a3Section(key: String, includeMature: Boolean): List<Anime> {
@@ -678,7 +692,12 @@ class AnimeRepository(
 
     suspend fun anime3rbBrowse(page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {
         val a3 = anime3rb?.takeIf { enabled("a3") } ?: return@io emptyList()
-        val items = a3.browse(page).items
+        val fetched = runCatching { a3.browse(page).items }
+        val items = fetched.getOrNull() ?: run {
+            // Page 1 failing (offline / 503): fall back to the last saved page so Home is not empty.
+            if (page == 1) a3.cachedBrowse()?.items ?: throw fetched.exceptionOrNull()!!
+            throw fetched.exceptionOrNull()!!
+        }
         remember(if (includeMature) items else visible(items))
     }
 
