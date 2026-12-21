@@ -95,11 +95,12 @@ branding. It is a fork, not a redistribution of FuwaStream's Indonesian catalogu
 | --- | --- |
 | **Stable** (signed universal APK) | [d3ffen/aenima → Releases](https://github.com/d3ffen/aenima/releases/latest) (`aenima.apk`) |
 | Website / mirror | [d3ffen.github.io/aenima](https://d3ffen.github.io/aenima/) |
-| Dev preview (debug, installs next to stable) | private testing repository `d3ffen/aenima-1.0.3-ar` → `v1.0.12-ar-dev` (orange **Æ DEV** icon, label *aenima dev*) |
+| Dev preview (debug, orange **Æ DEV** icon, label *aenima dev*) | built locally with `./gradlew :app:assembleDebug` (installs beside the stable app) |
 
-Latest stable: **1.0.11-ar** (versionCode 12) — `com.aniarab.app`, Android 7.0+ (API 24+), universal APK
-(arm64-v8a, armeabi-v7a, x86, x86_64). The current source tree also includes the unreleased 1.0.12-ar changes
-(Schedule tab, upstream theme, credits page).
+Latest stable: **1.0.12-ar** (versionCode 13) — `com.aniarab.app`, Android 7.0+ (API 24+), universal APK
+(arm64-v8a, armeabi-v7a, x86, x86_64). Everything — source, releases, downloads and the website — lives in this
+repository. The in-app updater checks `d3ffen/aenima` releases (`UPDATE_REPO`) and the remote source manifest is
+fetched from `raw.githubusercontent.com/d3ffen/aenima/main/sources.json`.
 
 ## Credits & attribution
 

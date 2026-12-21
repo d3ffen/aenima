@@ -36,9 +36,9 @@ fun releaseFromTag(repo: String, tag: String): GitHubRelease {
     val base = "https://github.com/$repo/releases"
     return GitHubRelease(
         tagName = tag,
-        name = "FuwaArab $version",
+        name = "Ænima $version",
         htmlUrl = "$base/tag/$tag",
-        assets = listOf(GitHubAsset("FuwaArab-$version.apk", "$base/download/$tag/FuwaArab-$version.apk")),
+        assets = listOf(GitHubAsset("aenima.apk", "$base/download/$tag/aenima.apk")),
     )
 }
 

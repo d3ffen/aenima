@@ -18,7 +18,7 @@ import okhttp3.Request
 /** What this app understands of the maintainers' `sources.json`. Data only: URLs and flags, never code. */
 internal const val SOURCES_SCHEMA = 1
 internal const val SOURCES_MAX_BYTES = 64 * 1024
-internal const val SOURCES_URL = "https://raw.githubusercontent.com/d3ffen/aniarab/main/sources.json"
+internal const val SOURCES_URL = "https://raw.githubusercontent.com/d3ffen/aenima/main/sources.json"
 private const val TTL_MS = 6L * 60 * 60 * 1000
 
 /** One source's remote entry. [host] is a validated bare DNS name (no scheme, port or path), or null for the compiled one. */
