@@ -7,7 +7,7 @@ contributors. This file is the technical record of **everything this fork change
 - **Fork author:** Ænima contributors (2026-12-10 → present)
 - **Licence:** GNU GPL v3.0 — see [../LICENSE](../LICENSE). Original FuwaStream code keeps its authors' copyright;
   all modifications below are released under the same licence.
-- **Fork repository:** <https://github.com/d3ffen/fuwastream>
+- **Fork repository:** <https://github.com/d3ffen/aenima>
 - **Release APKs:** <https://github.com/d3ffen/aenima/releases> · <https://d3ffen.github.io/aenima/>
 - **Upstream acknowledgement:** upstream `main` continued to be read as a reference only (latest reviewed
   `37a1cfd`, 2026-12-21). The three safe upstream fixes listed under "Imported from upstream" were ported manually;

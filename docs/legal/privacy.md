@@ -127,8 +127,8 @@ unduhan yang disimpan ke folder pilihan pengguna.
 ## Perubahan kebijakan
 
 Perubahan akan dirilis bersama versi baru aplikasi dan tercatat di repositori publik:
-<https://github.com/d3ffen/fuwastream>
+<https://github.com/d3ffen/aenima>
 
 ## Kontak
 
-https://github.com/d3ffen/fuwastream/issues
+https://github.com/d3ffen/aenima/issues

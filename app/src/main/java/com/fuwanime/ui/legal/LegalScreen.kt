@@ -41,8 +41,8 @@ import com.fuwanime.util.legalLocale
 object LegalText {
 
     const val DEVELOPER_NAME = "Ænima contributors (GPL-3.0 fork of FuwaStream)"
-    const val DEVELOPER_EMAIL = "https://github.com/d3ffen/fuwastream/issues"
-    const val DEVELOPER_WEB = "https://github.com/d3ffen/fuwastream"
+    const val DEVELOPER_EMAIL = "https://github.com/d3ffen/aenima/issues"
+    const val DEVELOPER_WEB = "https://github.com/d3ffen/aenima"
     const val UPSTREAM_NAME = "FuwaStream"
     const val UPSTREAM_WEB = "https://github.com/fuwanime/fuwastream"
 

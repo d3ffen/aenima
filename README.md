@@ -18,8 +18,8 @@ A community fork of [**FuwaStream**](https://github.com/fuwanime/fuwastream) by 
 
 [Download stable APK](https://github.com/d3ffen/aenima/releases/latest) ·
 [Website](https://d3ffen.github.io/aenima/) ·
-[Source code](https://github.com/d3ffen/fuwastream) ·
-[Report an issue](https://github.com/d3ffen/fuwastream/issues)
+[Source code](https://github.com/d3ffen/aenima) ·
+[Report an issue](https://github.com/d3ffen/aenima/issues)
 
 </div>
 

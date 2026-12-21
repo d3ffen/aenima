@@ -51,4 +51,4 @@ dalam aplikasi dan repositori publik.
 
 ## 9. Kontak
 
-https://github.com/d3ffen/fuwastream/issues
+https://github.com/d3ffen/aenima/issues
