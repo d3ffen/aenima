@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="docs/brand/icon-512.png" width="120" alt="Ænima icon" />
+<img src="docs/brand/banner.webp" alt="Ænima — Arabic-first anime, manga & offline downloads for Android" width="100%" />
+
+<br/>
+
+<img src="docs/brand/icon-512.png" width="96" alt="Ænima icon" />
 
 # Ænima
 
@@ -20,6 +24,41 @@ A community fork of [**FuwaStream**](https://github.com/fuwanime/fuwastream) by 
 </div>
 
 ---
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.webp" width="24%" alt="Home — Now Airing hero, Continue watching, Newest episodes" />
+  <img src="docs/screenshots/explore.webp" width="24%" alt="Explore — search, type and sort filters, anime grid" />
+  <img src="docs/screenshots/detail.webp" width="24%" alt="Detail — Arabic synopsis, genres, rating and watch button" />
+  <img src="docs/screenshots/player.webp" width="24%" alt="Player — episode info, quality 1080p/720p/480p, downloads" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/schedule.webp" width="24%" alt="Schedule — weekly airing list with times" />
+  <img src="docs/screenshots/manga.webp" width="24%" alt="Reading — manga tab, Sakura accent, reading schedule" />
+  <img src="docs/screenshots/library.webp" width="24%" alt="Library — continue watching and history" />
+  <img src="docs/screenshots/settings.webp" width="24%" alt="Settings — Arabic/English, dark theme, AMOLED, content filters" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/about.webp" width="24%" alt="About Ænima — FuwaStream credits and GPL-3.0 licence" />
+</p>
+
+| Screen | What it shows |
+| --- | --- |
+| **Home** | *Now Airing* hero (seasonal rail), *Continue watching*, *Newest episodes* — all fed by Anime3rb, views counters removed |
+| **Explore** | Search pill, Anime / Manga / All toggle, type and genre filters, sort and random, 3-column poster grid |
+| **Detail** | Backdrop, poster, Arabic synopsis, up to 5 genre chips + `+N`, episode list, download button |
+| **Player** | Episode info, quality picker (1080p recommended, 720p, 480p), bookmarks, download-to-offline |
+| **Schedule** | The week's airing list from AniList, matched to Anime3rb titles |
+| **Reading** | Manga mode with the Sakura accent: reading schedule, 3asq source, right-to-left paged reader |
+| **Library** | Watch history, favourites, downloads and reading lists |
+| **Settings** | Arabic / English, theme (system / dark / light), AMOLED, dynamic colour, content filters, downloads |
+| **About** | FuwaStream credit, GPL-3.0 licence, third-party notices, contact and repository links |
+
+> Screenshots were captured from **Ænima 1.0.12-ar** on an Android 15 emulator in dark mode with the Arabic UI.
+
+---
+
 
 ## About
 
@@ -84,6 +123,8 @@ DataStore, WorkManager, CameraX, ZXing, Glance, Haze, material-kolor, Palette, B
 under its own licence.
 
 The in-app **Settings → About → About Ænima** page carries the same credits, licence and third-party notices.
+
+<p align="center"><img src="docs/screenshots/about.webp" width="220" alt="About Ænima — credits page" /></p>
 
 ## Licence (GPL-3.0)
 

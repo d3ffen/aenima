@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Builds the README images from a QA screenshot artifact (1080x2400 emulator captures):
-#   docs/screenshots/<name>.webp  phone-framed screenshots for the gallery
-#   docs/brand/banner.webp        hero banner (wordmark + three phones)
-# Usage: scripts/readme_images.sh <dir with qa*.png>    (needs ImageMagick 7: `magick`)
+# Builds the README images from QA emulator captures (1080x2400):
+#   docs/screenshots/<name>.webp  phone-framed screenshots for the README gallery
+#   docs/brand/banner.webp        hero banner (Ænima wordmark + three phones)
+# Usage: scripts/readme_images.sh <dir with home.png explore.png …>
+# Needs ImageMagick 7 (`magick`).
 set -euo pipefail
 
 SRC="${1:?QA screenshot directory}"
@@ -29,9 +30,9 @@ frame() {
     -background none -layers merge +repage "$2"
 }
 
-# name:source pairs for the gallery.
-for pair in home:qa5d-home explore:qa5a-explore schedule:qa5b-schedule detail:qa4a-detail \
-            player:qa4b-player collection:qa5e-favorites settings:qa5f-settings offline:qa6a-offline-home; do
+# name:source pairs for the gallery (all are Ænima 1.0.12-ar captures, dark theme, Arabic UI).
+for pair in home:home explore:explore detail:detail player:player schedule:schedule \
+            manga:manga library:library settings:settings about:about; do
   name=${pair%%:*}; src="$SRC/${pair#*:}.png"
   [ -f "$src" ] || { echo "skip $name (no $src)"; continue; }
   frame "$src" "$TMP/$name.png" 420
@@ -39,16 +40,16 @@ for pair in home:qa5d-home explore:qa5a-explore schedule:qa5b-schedule detail:qa
   echo "framed $name"
 done
 
-# Banner: 1760x880 (shown at 880 wide), gradient + glows, wordmark on the left, three phones on the right.
+# Banner: 1760x880 (shown at 880 wide), gradient + glows, Ænima wordmark on the left, three phones on the right.
 W=1760; H=880
 magick -size "${W}x${H}" gradient:"$BG"-'#1A1721' \
   \( -size "${W}x${H}" xc:none -fill "${PRIMARY}33" -draw "circle 1240,380 1240,40" -blur 0x140 \) -compose over -composite \
   \( -size "${W}x${H}" xc:none -fill "${PINK}22" -draw "circle 1560,760 1560,520" -blur 0x120 \) -compose over -composite \
   "$TMP/bg.png"
 
-frame "$SRC/qa4a-detail.png" "$TMP/p-left.png" 300
-frame "$SRC/qa5a-explore.png" "$TMP/p-right.png" 300
-frame "$SRC/qa5d-home.png" "$TMP/p-mid.png" 340
+frame "$SRC/detail.png" "$TMP/p-left.png" 300
+frame "$SRC/explore.png" "$TMP/p-right.png" 300
+frame "$SRC/home.png" "$TMP/p-mid.png" 340
 magick "$TMP/p-left.png" -background none -rotate -8 "$TMP/p-left.png"
 magick "$TMP/p-right.png" -background none -rotate 8 "$TMP/p-right.png"
 
@@ -57,21 +58,17 @@ magick "$ROOT/docs/brand/icon-512.png" -resize 136x136 \
   \( -size 136x136 xc:none -fill white -draw "roundrectangle 0,0 135,135 34,34" \) -compose DstIn -composite \
   -fill none -stroke "$OUTLINE" -strokewidth 3 -draw "roundrectangle 1,1 134,134 34,34" "$TMP/icon.png"
 
-# "fuwa" in primary, "stream" right after it: measure the first word instead of guessing its width.
 BOLD="$FONT_DIR/plus_jakarta_sans_extrabold.ttf"
-FUWA_W=$(magick -font "$BOLD" -pointsize 104 label:fuwa -format %w info:)
-
 magick "$TMP/bg.png" \
   "$TMP/p-left.png" -geometry +880+170 -compose over -composite \
   "$TMP/p-right.png" -geometry +1330+170 -compose over -composite \
   "$TMP/p-mid.png" -geometry +1090+60 -compose over -composite \
   "$TMP/icon.png" -geometry +120+196 -compose over -composite \
   -font "$BOLD" -pointsize 104 \
-  -fill "$PRIMARY" -annotate +116+460 'fuwa' \
-  -fill "$TEXT" -annotate +$(( 116 + FUWA_W ))+460 'stream' \
+  -fill "$PRIMARY" -annotate +116+460 'Ænima' \
   -font "$FONT_DIR/plus_jakarta_sans_semibold.ttf" -pointsize 40 -fill "$MUTED" \
-  -annotate +122+540 'Teman nonton anime di Android.' \
-  -font "$FONT_DIR/plus_jakarta_sans_bold.ttf" -pointsize 28 -fill "$PRIMARY" \
-  -annotate +122+640 'OFFLINE-READY   ·   MATERIAL 3   ·   TANPA IKLAN' \
+  -annotate +122+540 'Arabic-first anime, manga & offline downloads.' \
+  -font "$FONT_DIR/plus_jakarta_sans_bold.ttf" -pointsize 26 -fill "$PRIMARY" \
+  -annotate +122+632 'GPL-3.0 FORK OF FUWASTREAM   ·   OFFLINE-READY   ·   MATERIAL 3' \
   -strip -quality 90 "$ROOT/docs/brand/banner.webp"
 echo "banner done"
