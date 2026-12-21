@@ -183,6 +183,11 @@ class AppContainer(private val app: Application) {
         )
     }
     val animeLinkRepository by lazy { AnimeLinkRepository(database.animeLinkDao(), AniListApi.create(metaHttpClient)) }
+
+    /** Airing schedule for the Schedule tab (AniList entries resolved to the Anime3rb catalogue). */
+    val anilistSchedule by lazy {
+        com.fuwanime.data.meta.AniListScheduleRepository(AniListApi.create(metaHttpClient), animeRepository)
+    }
     val skipRepository by lazy { SkipRepository(AniSkipApi.create(metaHttpClient)) }
 
     /** Shinigami's API answers browser-like clients; Comix, Komiku and Webtoon share this client. */

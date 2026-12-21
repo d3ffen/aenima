@@ -482,12 +482,22 @@ private fun DetailScreen(
             if (anime != null) {
                 if (anime.genres.isNotEmpty()) {
                     item(key = "genres") {
-                        FlowRow(
-                            Modifier.navEnter(160).padding(horizontal = 20.dp),
+                        var genresExpanded by rememberSaveable(anime.id) { mutableStateOf(false) }
+                        val shownGenres = if (genresExpanded || anime.genres.size <= 5) anime.genres else anime.genres.take(5)
+                        val extraCount = anime.genres.size - shownGenres.size
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.navEnter(160),
                         ) {
-                            anime.genres.forEach { g -> TagChip(g, onClick = { onGenre(g) }) }
+                            items(shownGenres, key = { it }) { g ->
+                                com.fuwanime.ui.components.FuwaChip(label = g, selected = false, onClick = { onGenre(g) })
+                            }
+                            if (extraCount > 0) {
+                                item(key = "genres-more") {
+                                    com.fuwanime.ui.components.FuwaChip(label = "+$extraCount", selected = false, onClick = { genresExpanded = true })
+                                }
+                            }
                         }
                     }
                 }

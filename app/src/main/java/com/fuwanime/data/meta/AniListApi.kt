@@ -24,7 +24,8 @@ interface AniListApi {
     }
 }
 
-private const val MEDIA_FIELDS = "id idMal format seasonYear startDate{year} title{romaji english native} synonyms " +
+private const val MEDIA_FIELDS = "id idMal format seasonYear startDate{year month day} status genres description " +
+    "coverImage{large extraLarge} title{romaji english native} synonyms " +
     "averageScore popularity favourites episodes duration trailer{id site thumbnail} studios(isMain:true){nodes{name}} " +
     "tags{name rank isMediaSpoiler} nextAiringEpisode{episode airingAt} streamingEpisodes{title thumbnail} " +
     "relations{edges{relationType(version:2) node{type format title{romaji english native} synonyms}}} " +
@@ -32,6 +33,8 @@ private const val MEDIA_FIELDS = "id idMal format seasonYear startDate{year} tit
     "voiceActors(language:JAPANESE,sort:[RELEVANCE,ID]){name{full}}}}"
 
 const val SEARCH_QUERY = "query(\$s:String){Page(perPage:6){media(search:\$s,type:ANIME){$MEDIA_FIELDS}}}"
+/** Airing schedule for [from, to) epoch seconds (Schedule tab). */
+const val SCHEDULE_QUERY = "query(\$from:Int,\$to:Int){Page(perPage:50){airingSchedules(airingAt_greater:\$from,airingAt_lesser:\$to,sort:TIME){airingAt episode media{$MEDIA_FIELDS}}}}"
 const val BY_ID_QUERY = "query(\$id:Int){Media(id:\$id,type:ANIME){$MEDIA_FIELDS}}"
 
 @JsonClass(generateAdapter = true)
@@ -47,7 +50,16 @@ data class GraphQlData(
 )
 
 @JsonClass(generateAdapter = true)
-data class AniListPage(val media: List<AniListMedia> = emptyList())
+data class AniListPage(
+    val media: List<AniListMedia> = emptyList(),
+    val airingSchedules: List<AniListAiringSchedule> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class AniListAiringSchedule(val airingAt: Long = 0, val episode: Int = 0, val media: AniListMedia? = null)
+
+@JsonClass(generateAdapter = true)
+data class AniListCover(val large: String? = null, val extraLarge: String? = null)
 
 @JsonClass(generateAdapter = true)
 data class AniListMedia(
@@ -58,6 +70,10 @@ data class AniListMedia(
     val startDate: FuzzyDate? = null,
     val title: AniListTitle = AniListTitle(),
     val synonyms: List<String> = emptyList(),
+    val coverImage: AniListCover? = null,
+    val description: String? = null,
+    val status: String? = null,
+    val genres: List<String> = emptyList(),
     val averageScore: Int? = null,
     /** AniList users who have this title on a list (the closest public equivalent of MAL members). */
     val popularity: Int? = null,
@@ -84,7 +100,7 @@ data class AniListStudio(val name: String? = null)
 data class AniListStreamingEpisode(val title: String? = null, val thumbnail: String? = null)
 
 @JsonClass(generateAdapter = true)
-data class FuzzyDate(val year: Int? = null)
+data class FuzzyDate(val year: Int? = null, val month: Int? = null, val day: Int? = null)
 
 @JsonClass(generateAdapter = true)
 data class AniListTitle(val romaji: String? = null, val english: String? = null, val native: String? = null)

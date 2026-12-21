@@ -216,7 +216,7 @@ internal enum class Tab(val route: String, @StringRes val label: Int, val icon: 
  * Tabs shown in the bottom bar / rail. The Schedule tab is compiled in but hidden for now — flip this to true to bring
  * it back in a later release (its route stays registered, so nothing else has to change).
  */
-internal const val SHOW_SCHEDULE_TAB = false
+internal const val SHOW_SCHEDULE_TAB = true
 
 internal val VISIBLE_TABS: List<Tab> =
     if (SHOW_SCHEDULE_TAB) Tab.entries.toList() else Tab.entries.filterNot { it == Tab.SCHEDULE }
