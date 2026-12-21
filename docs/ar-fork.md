@@ -1,157 +1,173 @@
-# AniArab — الأَنمي العربي — Arabic fork of FuwaStream
+# Ænima — fork change log (baseline FuwaStream v3.6.0)
 
-This repository is a fork of [`fuwanime/fuwastream`](https://github.com/fuwanime/fuwastream) (GPL-3.0) rebuilt as an
-Arabic-first anime app. The engine, player, downloader, library, widgets and settings are upstream code; this fork
-changes **the language**, **the catalogue** (Arabic sources instead of Indonesian ones) and **the branding**.
+Ænima is an Arabic-first fork of [**FuwaStream**](https://github.com/fuwanime/fuwastream) (GPL-3.0) by fuwanime and
+contributors. This file is the technical record of **everything this fork changes** relative to the upstream baseline.
 
-Upstream commit this fork started from: `33057a2` (v3.6.0).
+- **Upstream baseline:** `fuwanime/fuwastream` commit `33057a2` (v3.6.0), imported 2026-12-10
+- **Fork author:** Ænima contributors (2026-12-10 → present)
+- **Licence:** GNU GPL v3.0 — see [../LICENSE](../LICENSE). Original FuwaStream code keeps its authors' copyright;
+  all modifications below are released under the same licence.
+- **Fork repository:** <https://github.com/d3ffen/fuwastream>
+- **Release APKs:** <https://github.com/d3ffen/aenima/releases> · <https://d3ffen.github.io/aenima/>
+- **Upstream acknowledgement:** upstream `main` continued to be read as a reference only (latest reviewed
+  `37a1cfd`, 2026-12-21). The three safe upstream fixes listed under "Imported from upstream" were ported manually;
+  this repository does not merge upstream branches.
 
 ---
 
-## 1. What changed
+## 1. Identity and branding
 
-| Area | Upstream | This fork |
+| Item | Upstream | Ænima |
 | --- | --- | --- |
-| App name / label | FuwaStream | **FuwaArab** (`values/`, `values-ar/`) |
-| Application id | `com.fuwanime.app` | **`com.aniarab.app`** |
-| Deep links | `fuwastream://nobar/CODE`, `fuwastream://anilist` | **`aniarab://nobar/CODE`**, `aniarab://anilist` |
-| Updater repo | `fuwanime/fuwastream` | **`d3ffen/aniarab`** (`UPDATE_REPO` override still works) |
-| Remote source manifest | `raw.githubusercontent.com/fuwanime/fuwastream/main/sources.json` | **`raw.githubusercontent.com/d3ffen/aniarab/main/sources.json`** |
-| Primary video source | legacy animein.net API + Otakudesu / Kuramanime / Animekompi / RajaDonghua | **Anime3rb (anime3rb.com)** first, Indonesian sources disabled in `sources.json` |
-| Manga sources | Shinigami · Komiku · WEBTOON · KakaManga · MangaPark · Rawkuma | **3asq (3asq.online, Arabic)** first, then the upstream six |
-| UI language | Indonesian (default), + ms / en / zh-CN | **Arabic** (`values-ar/`, 13 files, 1052 strings) + all upstream locales |
-| Locale list | id, ms, en, zh-CN | **ar**, id, ms, en, zh-CN |
-| Contact / crash reports / privacy table | fuwanime | `d3ffen/aniarab`, hosts table updated |
-| WebDAV backup folder | `FuwaStream` | `FuwaArab` |
+| App name / label | FuwaStream | **Ænima** (`aenima`) |
+| Application ID | `com.fuwanime.app` | **`com.aniarab.app`** (debug: `com.aniarab.app.debug`) |
+| Deep links | `fuwastream://…` | documented as `aniarab://…` (manifest still registers `fuwastream://` for compatibility) |
+| Launcher icon | upstream mark | **Æ** mark traced from `docs/brand/aenima-icon.svg`; adaptive icon + legacy PNGs |
+| Debug build | upstream icon | **orange Æ + DEV** icon, label **aenima dev** (`app/src/debug/res/`) |
+| Update repo | `fuwanime/fuwastream` | `d3ffen/aenima` (`BuildConfig.UPDATE_REPO`, overridable) |
+| Crash reports | upstream issues | <https://github.com/d3ffen/aenima/issues/new> |
+| Support / heart link | Trakteer | <https://d3ffen.github.io/aenima/#download> |
 
-RTL needs no extra work: `android:supportsRtl="true"` was already in the manifest, so Compose mirrors automatically
-once the Arabic resources are selected.
+## 2. Language and locale
 
-## 2. The new source: Anime3rb
+- Added full Arabic UI (`app/src/main/res/values-ar/`, 1,000+ strings) and Arabic synopses for titles; full RTL.
+- Kept only **Arabic + English**: `values-in` (Indonesian) and `values-zh-rCN` (Chinese) were deleted.
+  Remaining resource sets: `values`, `values-ar`, `values-en`.
+- First launch defaults to **Arabic** (`ensureDefaultArabicLanguage`, LocaleManager on API 33+, prefs otherwise).
+- Settings → Language lists only العربية / English.
+- App locale resolution (`AppLocale.kt`) supports only `ar`, `en`.
 
-`app/src/main/java/com/fuwanime/data/remote/Anime3rbSource.kt` (pure Kotlin, no Rust core change needed).
+## 3. Catalogue and sources
 
-| Purpose | Request |
+### Anime3rb — the only anime catalogue (`data/remote/Anime3rbSource.kt`)
+
+| Purpose | Endpoint |
 | --- | --- |
-| Catalogue (newest first) | `GET /api/v1/titles?page=N[&type=tv]` → `{data[], meta{current_page,last_page}}` |
-| Search (Arabic + romaji) | `GET /api/v1/search?q=<q>` |
-| Detail + full episode list | `GET /api/v1/titles/<slug>` → `data.episodes[]` with Arabic titles, durations, stills |
-| Genres (Arabic names) | `GET /api/v1/genres` |
-| Stream | `GET /episode/<slug>/<n>` → escaped JSON with a signed `video_url` → `video.vid3rb.com/player/<uuid>?token=…` → `var video_sources = [{src,label,res,premium}]` |
+| Home rails | `GET https://anime3rb.com/api/v1/home` → `catalog:seasonal`, `catalog:top-rated`, `catalog:classics`, `latest_titles`, `latest_videos` |
+| Newest additions / browse | `GET /api/v1/titles?page=N` |
+| Search | `GET /api/v1/search?q=<q>` |
+| Title detail + episodes | `GET /api/v1/titles/<slug>` |
+| Genres | `GET /api/v1/genres` |
+| Playback | episode page → signed `video_url` (`video.vid3rb.com/player/…`) → `video_sources[]` (1080p/720p/480p; premium entries skipped) |
 
-Stream tiers as returned by the player: `1080p Premium` (paid, empty `src` — skipped), `1080p`, `720p`, `480p`
-(free, token-signed MP4, per-request `expires`). Because the tokens expire, the existing per-episode stream cache
-(`Coalescer`, no long-lived cache for stream URLs) stays correct.
+Fork behaviour: single-flight home request (`arabicHome()`), 5-minute memory cache, disk cache
+(`filesDir/a3_cache/home.json`, `browse1.json`) and a cache-first Home loader on failure; 503 retry; home rails are
+built from the 3rb payload instead of the legacy Indonesian API.
 
-Field mapping (matters, the app's filters are string-based):
+### Manga — 3asq only
 
-| Anime3rb field | App model | Why |
-| --- | --- | --- |
-| `name`, `plot_summary`, `episodes[].name` | `Anime.title`, `synopsis`, `Episode.title` | stays Arabic — this is the product |
-| `poster_url` (`poster_url` is often null in detail) | `poster`, `cover` | list payload carries it, detail falls back |
-| `released_at` | `year` | first 4 digits |
-| `status` (`running`/`finished`) | `ONGOING` / `COMPLETED` / `UPCOMING` | `Anime.isOngoing`, `statusLabel()` |
-| `type.slug` (`tv`, `movie`, `ona`, `tv-special`) | `SERIES` / `MOVIE` / `ONA` / `SPECIAL` | `TypeFilter.matches()` compares raw strings |
-| `genres[].slug` | `Action`, `Slice Of Life`, … | genre chips/filters come from the legacy English catalogue; Arabic labels there would empty every filtered list |
-| `age_rating`, `resources`, `bulk_download`, `comments` | ignored | unused by the fork |
+- `3asq.online` (العاشق) is the only manga source exposed; `MangaRepository` browse/search route to 3asq and Arabic
+  chapter language only.
+- Other upstream manga adapters remain in the tree (GPL source preservation) but are not listed in Explore.
 
-Wire-up, all inside the existing multi-source architecture:
+### Anime Slayer
 
-* `AnimeRepository` — new constructor parameter `anime3rb`, new `anime3rbBrowse / anime3rbLatest / anime3rbSearch /
-  anime3rbGenres`, plus `a3:` branches in `loadDetail`, `episodePage`, `searchEpisodes`, `locatePage`, `loadStream`.
-* `catalogueBranches` — `a3` is **first**, so Arabic is chosen before any other catalogue for fallback streams.
-* `FuwaApp` — `Anime3rbSource(httpClient, base = remoteBase("a3", Anime3rbSource.BASE))` (host can be moved by
-  `sources.json` without shipping an APK).
-* `ExploreViewModel` / `ExploreScreen` — a third additive source next to Kuramanime / Animekompi / Otakudesu; its
-  results merge first (`a3 + od + legacy + kr + ak`).
-* `sources.json` — `"a3": {"enabled": true}` with `od / kr / ak / rj` set to `false` (Indonesian subtitles are dead
-  weight for Arabic users). Flip any of them back to `true` if you want the fallbacks.
+- `AnimeSlayerSource` added as an Arabic source adapter (stream resolution + details). Catalogue pages in Explore
+  come from Anime3rb only.
 
-ID scheme: `a3:<slug>` for a title, `a3:<slug>:<number>` for an episode; stored history / downloads stay stable.
+### Explore
 
-## 2b. The new manga source: 3asq (العاشق)
+- Explore is **3rb / 3asq only**: anime side uses `anime3rbBrowse` / `searchAnime3rb` with paging (`page=3…`);
+  manga side uses `searchArabicOnly`; Kuramanime, AnimeKompi, Otakudesu, RajaDonghua and Donghua are no longer loaded
+  in Explore (`ExploreViewModel` rewritten).
 
-`app/src/main/java/com/fuwanime/data/manga/Manga3asqSource.kt` — id prefix `3s`, registered **first** so Arabic wins
-search/merge ties. Madara 7.1.5 on WordPress, so listings are HTML and chapters are AJAX:
+### Removed / restored UI data
 
-| Purpose | Request |
+- **Views counters removed**: the "0 views" row appears nowhere — Home rails captions, Home grid, detail stats,
+  episode rows, Schedule.
+- Removed the *Most popular / Most watched* rail; *Newest additions* is the Anime3rb-driven rail with subtitle
+  (`home_newest_additions`, `home_newest_additions_subtitle`).
+- **Schedule tab restored** (`SHOW_SCHEDULE_TAB = true` in `FuwaNavHost.kt`): weekly airing schedule from AniList
+  `airingSchedules` (`data/meta/AniListScheduleRepository.kt`, query in `AniListApi.kt`), each entry resolved to the
+  Anime3rb title with the same name (romaji/English/alternative) and `nextAirTime` filled; AniList-only entries are
+  dropped so every card opens a playable 3rb detail. (The legacy `xyz-api.animein.net` schedule answers with a
+  Cloudflare challenge and Animekompi is not in this catalogue.)
+
+## 4. Player
+
+- Decoder fallback + constant-bitrate seeking; gesture lock guards for video gestures.
+- **Auto-play next episode**: 5-second countdown pill near the end (`NEXT_COUNTDOWN_MS = 5_000L`,
+  `watch_next_countdown`, `watch_cancel`), end overlay counts 6→5; respects `autoPlayNext` and the sleep timer
+  (`autoPlayAllowed` in `SleepTimer.kt`); sleep timer and custom minutes remain.
+- **RTL**: double-tap seek direction, brightness/volume sides follow `LocalLayoutDirection` (`leftSide = (start.x <
+  width/2) != rtl`); directional icons (FastForward, FastRewind, SkipNext, SkipPrevious) mirrored with
+  `Modifier.rtlMirror()` (`graphicsLayer(scaleX = -1f)` in RTL) since AutoMirrored variants do not exist for these
+  glyphs in this Compose version; `TransportButton(..., mirror = true)`.
+- Episode download row gained pause/resume buttons; failed download visible with Retry; ADM hand-off snackbar.
+
+## 5. Downloads
+
+- **Built-in parallel Range downloader** — `data/ParallelDownloader.kt`: part files `.partN`, throttle 250 ms,
+  `Outcome.Done/Failed(retryable)`, pause/cancel sets.
+- **Serial DownloadManager queue** with per-file link re-resolution at its turn (signed URLs expire).
+- Pause / resume per episode (`DownloadRepository.pause/resume/retry`), `PAUSED`/`FAILED` states, failed rows keep their
+  parts and stay visible; `enqueue` reuses existing rows without deleting parts.
+- **ETA**, speed in the list, `download_eta_left`, progress in a **notification** (`DownloadNotifier`, channel
+  `downloads_progress`, id `0x0D01`, min interval 900 ms, cancelled when the queue empties).
+- **Wi-Fi-only**: `DownloadRepository.onWifi()` (TRANSPORT_WIFI/ETHERNET); pump parks while `wifiOnly && !onWifi()`
+  (poll `WIFI_POLL_MS = 3_000L`), retries wait for Wi-Fi.
+- **Settings → Downloads**: threads 1/2/4/6/8 (`mine_download_threads`) and engine built-in / ADM
+  (`mine_download_engine`, ADM only shown when `com.dv.adm` is installed) with batch progress.
+- Removed the first-run permission screens and the "Restore backup" banner.
+
+## 6. Manga reader
+
+- Default reader mode changed `WEBTOON` → **`RIGHT_TO_LEFT`** (paged RTL) in `MangaReaderScreen.kt` (both the state
+  initial value and the stored-preference fallback).
+- Default tap zones changed `OFF` → **`EDGES`** (`SettingsStore.mangaTapZones`); pinch zoom (`ReaderZoom.kt`),
+  double-page spreads on tablets (`DUAL_PAGE`, `DUAL_PAGE_RTL` in `effectiveReaderMode`), chapter arrows use
+  `Icons.AutoMirrored.Rounded.*`.
+- WEBTOON chapter parser fix (`parseWebtoonEpisodes`: each object is read from its own slice; a missing number/link is
+  skipped instead of borrowing the neighbour's link) and `distinctBy { it.id }` in
+  `MangaModels`, `MangaDetailScreen`, `MangaReaderScreen` — fixes the duplicate-key crash.
+
+## 7. UI / theme
+
+- Theme ported from upstream 4.2-era: **Obsidian** dark (`#0B0A0F`), **Lavender** primary, **Sakura** manga accents
+  (`ui/theme/Theme.kt`, `AnimeTheme.kt`, `ModeAccent.kt`, `ModeAccentTest.kt`), AMOLED black support.
+- Added `FuwaChip`, `MicroPill`, `LiveDot` (upstream `Components.kt`); detail genre row shows 5 chips + `+N` expand
+  (`DetailScreen.kt`).
+- Added `AniListScheduleRepository` and AniList model fields (`coverImage`, `description`, `status`, `genres`,
+  `airingSchedules`, `FuzzyDate.month/day`) used by the Schedule tab.
+- Removed first-run screens, restore banner; What's new dialog updated
+  (`whats_new_body_current`); views removed; About & credits page published inside the app
+  (Settings → About → About Ænima: FuwaStream credit, GPL-3.0, third-party notices, contact & repository).
+
+## 8. Imported from upstream after the baseline (manual ports)
+
+| Upstream commit | Ported change |
 | --- | --- |
-| Search | `POST /wp-admin/admin-ajax.php` `action=wp-manga-search-manga&title=<q>` → JSON `{success, data:[{title,url}]}` |
-| Browse | `GET /manga/[page/N/]?m_orderby=latest\|views` → 21 `div.page-item-detail` cards |
-| Detail | `GET /manga/<slug>/` → `post-title h1`, `.summary_image`, the Arabic info rows (أسماء أخرى / الكاتب / التصنيفات / النوع / سنة الإصدار / الحالة), `.manga-excerpt` |
-| Chapters | `POST /manga/<slug>/ajax/chapters/?t=<page>` → 50 `li.wp-manga-chapter` per page; page 1 carries the pagination, the rest are fetched concurrently |
-| Pages | `GET /manga/<slug>/<chapterSlug>/` → `img.wp-manga-chapter-img` `data-src` (the attribute value has a stray leading space — trimmed) |
+| `9019ddb` | WEBTOON duplicate chapter key crash fix + `distinctBy` chapter lists |
+| theme files (4.2-era `Theme.kt`, `AnimeTheme.kt`, `ModeAccent.kt`) | new palette and manga accent roles |
+| `Components.kt` (`FuwaChip`, `MicroPill`) | chip component look, detail genre chip row |
 
-Note: `admin-ajax.php?action=manga_get_chapters&manga=<id>` is nonce-guarded on this install and answers 400, while the
-per-manga `ajax/chapters/` route above answers normally. Chapter ids are `3s:<slug>/<chapterSlug>`, which is exactly the
-site's reader path, so `pages()` needs no extra lookup. Dates: `26 نوفمبر، 2026` is parsed, relative `منذ يومين` is 0.
+Not imported (deliberately): profile XP/quests/levels/rewards, comment threads, username changes and avatars,
+Trakteer donation UI/leaderboard/goal bar/Supporter border, public Nobar rooms and lobby, manga source chips and
+Komik/Novel toggle, the AniList "Coming Soon" shelf/AniList-only detail page, the full Home/Explore layout overhaul
+of upstream 4.2 (the fork keeps its Arabic rails).
 
-Wiring: `MangaRepository` gained the `manga3asq` parameter, the source is first in the default registry and in
-`MANGA_SOURCE_IDS`, Arabic results are merged **first** in `browse()` (grid) and in the Manga-chip search
-(`searchIndonesia` / `searchIndonesiaPaged`), `MangaSourceUi` maps `3s` → label/credit strings, `SourceStatus` knows the
-name, `sources.json` ships `"3s": true`, and `3asq.online` is in the host table + `docs/legal/privacy.md`.
+## 9. Tests and QA
 
-## 3. Arabic UI
+- Unit tests updated for the fork's resources and English default: 1,100+ tests (Robolectric + JVM) covering parsers,
+  repositories, the string completeness of `values-ar` against default `values`, the third-party host table and the
+  legal about text (FuwaStream credit + GPL-3.0).
+- `strings_mine.xml` additions (all three locales): `watch_next_countdown`, `watch_cancel`, `watch_resume`,
+  `watch_fastest` (unused in this release), `download_eta_left`, `download_notification_*`, `home_newest_additions*`,
+  `whats_new_body_current`, `mine_download_threads`, `mine_download_engine*`, `legal_about_upstream`.
 
-`app/src/main/res/values-ar/` mirrors the upstream split resources one file per upstream file, same names, same order,
-same placeholders:
+## 10. Build notes
 
-```
-strings.xml  strings_browse.xml  strings_common.xml  strings_legal.xml  strings_manga.xml
-strings_mine.xml  strings_profile.xml  strings_reading.xml  strings_source_status.xml
-strings_system.xml  strings_ux.xml  strings_watch.xml  strings_webdav.xml  strings_widgets.xml
-```
+```bash
+# debug (com.aniarab.app.debug, "aenima dev", orange Æ DEV icon)
+./gradlew :app:assembleDebug -PskipRust=true
 
-Conventions used in the translation: Modern Standard Arabic, no diacritics/tatweel, Western digits, brand names
-(AniList, Shinigami, MangaTranslate, WebDAV…) stay in Latin script, `%1$s / %2$d / %%` untouched, `<plurals>` kept as
-the single `other` bucket the sources use.
+# tests
+./gradlew :app:testDebugUnitTest -PskipRust=true
 
-`res/xml/locales_config.xml` lists `ar` first, so Arabic devices get Arabic on first launch (Android 13+ per-app
-language picker included).
-
-## 3b. Watch party (nobar) is off in this fork
-
-`sources.json` carries no `baseUrl` for the `nb` relay, so `nobarHost()` returns null and the watch-party UI stays
-hidden. Upstream's Cloudflare Worker is upstream's infrastructure; a rebranded app should not route its users through
-it. To turn the feature on, deploy your own worker from `server/nobar/` (`wrangler deploy`, see its README) and add
-`"baseUrl": "https://<your-worker>.workers.dev"` to the `nb` entry, then restart the app.
-
-## 4. Build
-
-```sh
-# JDK 21+, Android SDK with platform 37
-./gradlew :app:assembleDebug -PskipRust=true        # Kotlin-only core, no cargo needed
-./gradlew :app:assembleDebug                        # full build, needs cargo + cargo-ndk
-# release (upstream rule: no debug signing)
-KEYSTORE_PATH=… KEYSTORE_PASSWORD=… KEY_ALIAS=… ./gradlew :app:assembleRelease
+# signed release (keystore never in this repo)
+export KEYSTORE_PATH=/secure/path/aenima.jks KEYSTORE_PASSWORD='…' KEY_ALIAS=aenima
+VERSION_CODE=13 VERSION_NAME=1.0.12-ar \
+  ./gradlew :app:assembleRelease -PabiSplits=false -PskipRust=true
 ```
 
-`VERSION_CODE` / `VERSION_NAME` / `UPDATE_REPO` env vars work as upstream documents.
-
-## 5. Still to do before shipping
-
-1. **Home / Beranda feed is still the legacy catalogue.** The home screen is fed by the old animein.net API
-   (`AnimeApiService`). To make home fully Arabic, point `HomeViewModel` rails at `anime3rbBrowse/Latest` (or at
-   `/api/v1/home` rails: أنميات الموسم، الأعلى تقييمًا، أعمال كلاسيكية، آخر الأنميات المضافة). Explore/search/streams are
-   already Arabic.
-2. **Arabic manga is in (3asq), but the Manga tab is still mixed.** Shingami/Komiku/WEBTOON/KakaManga/MangaPark/Rawkuma
-   still fill the grid after the Arabic hits; set those to `false` in `sources.json` once 3asq covers your catalogue
-   (`"3s"` alone is enough for search + browse). A second Arabic source (e.g. another Madara install) is a copy of
-   `Manga3asqSource` with a new id and host.
-3. **Brand assets.** `docs/brand/*`, launcher mipmaps and screenshots are upstream's. Generate your own icon/screens.
-4. **Donation card.** `TRAKTEER_URL` in `ui/legal/ThirdPartyHosts.kt` now points at this repo; put your own support
-   link there or hide the card.
-5. **Release signing + your own `sources.json`** must be pushed to `main` of `d3ffen/aniarab` before a release, or the
-   kill switch fetches a 404 (harmless: it fails open).
-6. **Build verification.** This fork was authored on a machine without the Android SDK/cargo, so no APK was compiled
-   here; run the two commands above and expect the usual upstream lint (`NewApi` is fatal in release).
-
-## 6. Licence and obligations
-
-Upstream is **GPL-3.0**; this fork stays GPL-3.0 (`LICENSE` unchanged, upstream authors keep their copyright, the
-in-app credits/about text still names FuwaStream and its contributors). If you distribute an APK you must publish the
-corresponding source of *this* fork, including your changes.
-
-The app hosts no content: it only lists and plays what the third-party sources serve. `anime3rb.com` /
-`video.vid3rb.com` are listed in the in-app privacy/host table (`ui/legal/ThirdPartyHosts.kt`) and in
-`docs/legal/privacy.md`, which `ThirdPartyHostsTest` enforces.
+See the top-level [README](../README.md) for the user-facing description, credits and licence.

@@ -40,11 +40,11 @@ import com.fuwanime.util.legalLocale
  */
 object LegalText {
 
-    const val DEVELOPER_NAME = "FuwaArab (GPL-3.0 fork of FuwaStream)"
-    const val DEVELOPER_EMAIL = "yg@aniarab.local"
-    const val DEVELOPER_WEB = "https://github.com/d3ffen/aniarab"
-    const val COLLABORATOR_NAME = "Andra"
-    const val COLLABORATOR_EMAIL = "andrahijati@gmail.com"
+    const val DEVELOPER_NAME = "Ænima contributors (GPL-3.0 fork of FuwaStream)"
+    const val DEVELOPER_EMAIL = "https://github.com/d3ffen/fuwastream/issues"
+    const val DEVELOPER_WEB = "https://github.com/d3ffen/fuwastream"
+    const val UPSTREAM_NAME = "FuwaStream"
+    const val UPSTREAM_WEB = "https://github.com/fuwanime/fuwastream"
 
     private val PRIVACY = intArrayOf(
         R.string.legal_privacy_updated, R.string.legal_privacy_summary, R.string.legal_privacy_data_stored,
@@ -68,8 +68,8 @@ object LegalText {
 
     fun about(res: Resources): String = listOf(
         res.getString(R.string.legal_about_version, BuildConfig.VERSION_NAME),
+        res.getString(R.string.legal_about_upstream, UPSTREAM_NAME, UPSTREAM_WEB),
         res.getString(R.string.legal_about_developer, DEVELOPER_NAME, DEVELOPER_EMAIL, DEVELOPER_WEB),
-        res.getString(R.string.legal_about_collaborator, COLLABORATOR_NAME, COLLABORATOR_EMAIL),
         res.getString(R.string.legal_about_license),
         res.getString(R.string.legal_about_content),
         res.getString(R.string.legal_about_affiliation),

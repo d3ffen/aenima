@@ -20,3 +20,7 @@ debug.keystore
 *.keystore
 keystore/
 dist/
+
+# APK/AAB binaries live in GitHub Releases, not in the source tree
+*.apk
+*.aab

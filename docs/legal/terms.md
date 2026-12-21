@@ -1,21 +1,23 @@
-# Ketentuan Layanan FuwaStream
+# Ketentuan Layanan Ænima
+
+> Ænima adalah fork berbahasa Arab dari [FuwaStream](https://github.com/fuwanime/fuwastream) (GPL-3.0). Kode asli tetap menjadi hak cipta penulis FuwaStream; perubahan Ænima dirilis di bawah lisensi yang sama.
 
 Terakhir diperbarui: 1 November 2026
 
 ## 1. Penerimaan
 
-Dengan memasang dan menggunakan FuwaStream, kamu menyetujui ketentuan ini. Jika tidak setuju,
+Dengan memasang dan menggunakan Ænima, kamu menyetujui ketentuan ini. Jika tidak setuju,
 silakan berhenti menggunakan aplikasi dan hapus pemasangannya.
 
 ## 2. Lisensi aplikasi
 
-Kode sumber FuwaStream dirilis di bawah **GNU General Public License v3.0 (GPL-3.0-or-later)**.
+Kode sumber Ænima dirilis di bawah **GNU General Public License v3.0 (GPL-3.0-or-later)**.
 Kamu bebas memeriksa, memodifikasi, dan mendistribusikan ulang kode sesuai ketentuan lisensi
-tersebut. Nama dan logo FuwaStream bukan bagian dari lisensi kode.
+tersebut. Nama dan logo FuwaStream maupun Ænima bukan bagian dari lisensi kode.
 
 ## 3. Konten pihak ketiga
 
-FuwaStream hanya menampilkan katalog dan tautan aliran video yang disediakan layanan pihak
+Ænima hanya menampilkan katalog dan tautan aliran video yang disediakan layanan pihak
 ketiga. Aplikasi ini **tidak meng-host, menyimpan, atau memiliki video apa pun**. Pengembang
 tidak berafiliasi dengan pemilik hak cipta maupun dengan layanan penyedia tersebut.
 Ketersediaan dan legalitas konten sepenuhnya menjadi tanggung jawab penyedia layanan dan
@@ -49,4 +51,4 @@ dalam aplikasi dan repositori publik.
 
 ## 9. Kontak
 
-fuwanimereal@gmail.com
+https://github.com/d3ffen/fuwastream/issues

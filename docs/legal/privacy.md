@@ -1,10 +1,12 @@
-# Kebijakan Privasi FuwaStream
+# Kebijakan Privasi Ænima
+
+> Ænima adalah fork berbahasa Arab dari [FuwaStream](https://github.com/fuwanime/fuwastream) (GPL-3.0). Dokumen ini mengikuti kebijakan induk dan menjelaskan data yang diproses oleh Ænima.
 
 Terakhir diperbarui: 6 Desember 2026
 
 ## Ringkasan
 
-FuwaStream tidak memiliki akun, server, iklan, maupun pelacak milik FuwaStream sendiri, dan tidak
+Ænima tidak memiliki akun, server, iklan, maupun pelacak milik Ænima sendiri, dan tidak
 mengirim data apa pun ke pengembang. Data yang kamu buat disimpan di perangkatmu. Namun aplikasi ini
 mengambil konten dari banyak situs pihak ketiga, dan fitur terjemahan manga mengunggah gambar halaman
 ke layanan MangaTranslate lewat akun sekali pakai yang dibuat otomatis (lihat bagian koneksi di bawah).
@@ -29,7 +31,7 @@ dipilih pengguna. Tidak ada satu pun yang dikirim ke pengembang.
 
 ## Data yang tidak dikumpulkan
 
-- Tidak ada akun FuwaStream, email, nomor telepon, atau nama pengguna yang diisi pengguna.
+- Tidak ada akun Ænima, email, nomor telepon, atau nama pengguna yang diisi pengguna.
 - Tidak ada analitik, pelacakan perilaku, iklan, maupun SDK yang memprofilkan pengguna.
 - Tidak ada laporan crash otomatis. Jika aplikasi berhenti mendadak, laporan terakhir disimpan hanya di perangkat; pengguna yang memutuskan membagikannya.
 - Cookie: pemutar trailer memuat YouTube atau Dailymotion di WebView dengan JavaScript. Situs itu dapat
@@ -125,8 +127,8 @@ unduhan yang disimpan ke folder pilihan pengguna.
 ## Perubahan kebijakan
 
 Perubahan akan dirilis bersama versi baru aplikasi dan tercatat di repositori publik:
-<https://github.com/fuwanime/fuwastream>
+<https://github.com/d3ffen/fuwastream>
 
 ## Kontak
 
-fuwanimereal@gmail.com
+https://github.com/d3ffen/fuwastream/issues

@@ -24,9 +24,12 @@ class LegalTextTest {
         assertTrue(LegalText.privacy(res).contains("mangatranslate"))
     }
 
-    @Test fun aboutCreditsCollaborator() {
+    @Test fun aboutCreditsUpstream() {
         val about = LegalText.about(testResources())
-        assertTrue(about.contains(LegalText.COLLABORATOR_EMAIL))
-        assertTrue(about.contains("Manga"))
+        assertTrue(about.contains("BASED ON"))
+        assertTrue(about.contains(LegalText.UPSTREAM_NAME))
+        assertTrue(about.contains(LegalText.UPSTREAM_WEB))
+        assertTrue(about.contains("GNU General Public License v3.0"))
+        assertTrue(about.contains(LegalText.DEVELOPER_WEB))
     }
 }

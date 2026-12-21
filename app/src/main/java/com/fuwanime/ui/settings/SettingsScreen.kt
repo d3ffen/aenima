@@ -786,6 +786,11 @@ fun SettingsRoute(onBack: () -> Unit, onOpenLegal: (String) -> Unit, onOpenSourc
             }
             item { ActionRow(Icons.Rounded.NewReleases, stringResource(R.string.mine_whats_new), stringResource(R.string.mine_whats_new_desc)) { showWhatsNew = true } }
             item {
+                ActionRow(Icons.Rounded.Info, stringResource(R.string.mine_about_title), stringResource(R.string.mine_developer_info_desc)) {
+                    onOpenLegal("about")
+                }
+            }
+            item {
                 ActionRow(Icons.Rounded.Info, stringResource(R.string.mine_version, BuildConfig.VERSION_NAME), stringResource(R.string.mine_version_desc), onClick = null)
             }
             item {
