@@ -119,12 +119,18 @@ import com.fuwanime.ui.manga.MangaCatalogueScreen
 import com.fuwanime.util.fuwaViewModel
 import kotlin.math.roundToInt
 
+/** Fallback genre names (Arabic, as Anime3rb names them) shown until /api/v1/genres answers. */
 private val GeneralAnimeGenres = listOf(
-    "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Romance", "School",
-    "Slice of Life", "Supernatural", "Mystery", "Psychological", "Sci-Fi", "Mecha", "Sports",
-    "Magic", "Super Power", "Martial Arts", "Historical", "Military", "Seinen", "Shounen",
-    "Shoujo", "Harem", "Horror", "Thriller", "Game", "Parody", "Demons",
+    "أكشن", "مغامرة", "كوميدي", "دراما", "خيال", "إيسيكاي", "رومانسي", "مدرسي",
+    "الحياة اليومية", "خارق للطبيعة", "غموض", "نفسي", "خيال علمي", "ميكا", "رياضي",
+    "تاريخي", "عسكري", "سينين", "شونين", "شوچو", "حريم", "رعب", "تشويق", "دموي",
 )
+
+/** Types that exist in the Anime3rb catalogue (the rest belong to the legacy API or manga). */
+private val AnimeTypes = listOf(
+    TypeFilter.ALL, TypeFilter.SERIES, TypeFilter.MOVIE, TypeFilter.ONA, TypeFilter.OVA, TypeFilter.SPECIAL,
+)
+private val MangaTypes = listOf(TypeFilter.ALL, TypeFilter.MANGA, TypeFilter.MANHWA, TypeFilter.MANHUA, TypeFilter.LIGHT_NOVEL)
 
 @Composable
 fun ExploreRoute(focusSearch: Boolean, onAnimeClick: OpenAnime, onMangaClick: OpenManga, onNovelClick: () -> Unit, mangaMode: Boolean = false, genre: String = "") {
@@ -259,7 +265,7 @@ private fun ExploreScreen(
 
         if (!showRecent) {
             Spacer(Modifier.height(12.dp))
-            FilterBar(state.filters, vm)
+            FilterBar(state, vm)
             ResultsHeader(state.filters, vm, onRandom = state.results.takeIf { it.isNotEmpty() }?.let { r -> { pickRandom(r)?.let { onAnimeClick(it, "explore") } } })
         }
     }
@@ -310,20 +316,25 @@ private fun RecentSearches(items: List<String>, topPad: Dp, onPick: (String) -> 
 }
 
 @Composable
-private fun FilterBar(filters: ExploreFilters, vm: ExploreViewModel) {
+private fun FilterBar(state: ExploreUiState, vm: ExploreViewModel) {
+    val filters = state.filters
     // One row: the genre picker (a sheet) and content types — instead of endless genre chips.
     var genresOpen by remember { mutableStateOf(false) }
+    val types = buildList {
+        if (filters.kind.includesAnime) addAll(AnimeTypes)
+        if (filters.kind.includesManga) addAll(MangaTypes)
+    }.distinct()
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (filters.kind.includesAnime) item(key = "genre") { GenreChip(filters.genres.size) { genresOpen = true } }
-        if (filters.kind.includesAnime) {
-            items(TypeFilter.entries.filter { it != TypeFilter.DONGHUA }, key = { it.name }) { t ->
-                TagChip(stringResource(t.label), onClick = { vm.setType(t) }, selected = t == filters.type)
-            }
+        items(types, key = { it.name }) { t ->
+            TagChip(stringResource(t.label), onClick = { vm.setType(t) }, selected = t == filters.type)
         }
     }
     if (genresOpen) {
+        // The full 77-genre list with Arabic names from Anime3rb; the fallback covers the first frame.
+        val genrePairs = state.genres.map { it.second to it.second }.ifEmpty { GeneralAnimeGenres.map { it to it } }
         GenreSheet(
-            genres = GeneralAnimeGenres.map { it to it },
+            genres = genrePairs,
             selected = filters.genres,
             onToggle = vm::toggleGenre,
             onClear = { filters.genres.forEach(vm::toggleGenre) },

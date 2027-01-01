@@ -215,3 +215,29 @@ strings, downloader features and "no views counters" rule stay unchanged.
   duplicate-id regression test; the Ænima wordmark still comes from `wordmark_brand`/`wordmark_suffix` resources so
   `HardcodedUiTextTest` passes. Full suite green (1,127 tests, 4 skipped).
 - **Version**: 1.2 (versionCode 16), signed universal APK `aenima.apk` on release `v1.2`.
+
+## 12. Version 1.3 — Anime3rb filters + Mirai Anime schedule (2027-01-01)
+
+- **Explore filters now reach the Anime3rb API.** `GET /api/v1/titles` accepts `type=` (lowercase site slugs: tv, movie,
+  ova, ona, special, tv-special, music, unknown, cm, pv), `status[]=running|finished` (array form), `sort_by=rate|name|
+  release_date|addition_date` + `sort_dir`, and one `genre=` slug. The Explore chips were previously applied to the newest
+  page client-side; they are now sent: Popular → `sort_by=rate&sort_dir=desc`, Title → `name asc`, Latest →
+  `addition_date desc`, Airing/Finished → `status[]`, and the selected genre's slug. Type chips are limited to the 3rb
+  types for anime (series/movie/ona/ova/special) and to manga types when the manga kind is on.
+- **Arabic genre names.** `Anime3rbParse.toAnime` keeps the payload's Arabic `genres[].name` (أكشن، شونين، غموض…)
+  instead of title-casing the English slug. Explore's genre sheet lists the 77 genres from `/api/v1/genres` with their
+  Arabic names (cached in memory in `Anime3rbSource.genres()`); Home's `QuickGenres` use the matching Arabic names.
+  Mature detection (`MATURE_ANIME_GENRE_KEYS`) also knows the Arabic explicit genre names (إيتشي، ايروتيكا، …).
+- **Anime detail from the full 3rb payload.** The About synopsis uses the full `plot` (list rows keep `plot_summary`);
+  `released_at` fills `airedStart`; `age_rating`, `release_season` and Studio (first `creators[]` studio) appear in the
+  info grid; `recommendations[]` feed the "similar" rail; `related_titles[]` fill the related/seasons rail.
+- **Episode rows** show the Arabic episode title, length from `duration_seconds`, a filler marker from `is_filler`, and a
+  "merged" note when `merged_count > 1`.
+- **Schedule source is now Mirai Anime** (`https://miraianime.net/schedule/`). `MiraiScheduleRepository` reads the page's
+  inline `schedule_vars.nonce`, POSTs `action=get_anime_schedule&day=all&_ajax_nonce=<nonce>` to `admin-ajax.php`,
+  parses the week's cards (title, Arabic day, Riyadh time from `data-airing`, next episode), and resolves each title to
+  an Anime3rb entry (exact normalised title/alternative name, or the base name without a "2nd Season"/year suffix)
+  before showing it. The Schedule tab and the Home "today" strip use it; "today" and the lineup clock use Asia/Riyadh.
+  Titles only on Mirai Anime (no 3rb match) are dropped, as before with AniList-only titles.
+- **Privacy**: `miraianime.net` added to `THIRD_PARTY_HOSTS` and `docs/legal/privacy.md`.
+- **Version**: 1.3 (versionCode 17).

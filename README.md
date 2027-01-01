@@ -16,6 +16,10 @@ A community fork of [**FuwaStream**](https://github.com/fuwanime/fuwastream) by 
 [![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-green.svg)](https://developer.android.com/about/versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF.svg)](https://kotlinlang.org)
 
+<a href="https://rookieenough.github.io/Orion-Data/app/?id=aenima">
+  <img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" height="60">
+</a>
+
 [Download stable APK](https://github.com/d3ffen/aenima/releases/latest) ·
 [Website](https://d3ffen.github.io/aenima/) ·
 [Source code](https://github.com/d3ffen/aenima) ·
@@ -97,7 +101,7 @@ branding. It is a fork, not a redistribution of FuwaStream's Indonesian catalogu
 | Website / mirror | [d3ffen.github.io/aenima](https://d3ffen.github.io/aenima/) |
 | Dev preview (debug, orange **Æ DEV** icon, label *aenima dev*) | built locally with `./gradlew :app:assembleDebug` (installs beside the stable app) |
 
-Latest stable: **1.2** (versionCode 16) — `com.aniarab.app`, Android 7.0+ (API 24+), universal APK
+Latest stable: **1.3** (versionCode 17) — `com.aniarab.app`, Android 7.0+ (API 24+), universal APK
 (arm64-v8a, armeabi-v7a, x86, x86_64). Everything — source, releases, downloads and the website — lives in this
 repository. The in-app updater checks `d3ffen/aenima` releases (`UPDATE_REPO`) and the remote source manifest is
 fetched from `raw.githubusercontent.com/d3ffen/aenima/main/sources.json`.

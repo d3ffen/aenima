@@ -121,8 +121,8 @@ import com.fuwanime.util.fuwaViewModel
 private const val TODAY_CARDS = 12
 
 val QuickGenres = listOf(
-    "Action", "Fantasy", "Romance", "Comedy", "Isekai", "Slice of Life",
-    "School", "Drama", "Supernatural", "Sci-Fi", "Mystery", "Sports",
+    "أكشن", "خيال", "رومانسي", "كوميدي", "إيسيكاي", "الحياة اليومية",
+    "مدرسي", "دراما", "خارق للطبيعة", "خيال علمي", "غموض", "رياضي",
 )
 
 @Composable
@@ -137,7 +137,7 @@ fun HomeRoute(
         HomeViewModel(
             c.animeRepository, c.libraryRepository, c.updateRepository, c.settingsStore,
             c.networkStatus, c.mangaLibrary, c.mangaRepository, c.appInstaller,
-            c.anilistSchedule,
+            c.miraiSchedule,
         )
     }
     val state by vm.state.collectAsStateWithLifecycle()

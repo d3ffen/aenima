@@ -24,6 +24,13 @@ data class Anime(
     val genres: List<String> = emptyList(),
     /** Schedule only: next air time as reported by the API. */
     val nextAirTime: String = "",
+    /** Anime3rb age rating label, e.g. "عنف و ألفاظ خارجة R - 17+". */
+    val ageRating: String = "",
+    /** Anime3rb release season label, e.g. "خريف 2026". */
+    val releaseSeason: String = "",
+    /** Anime3rb detail-only rails: site recommendations ("similar") and related titles (franchise). */
+    val recommendations: List<Anime> = emptyList(),
+    val relatedTitles: List<Anime> = emptyList(),
 ) {
     val isOngoing: Boolean get() = status.equals("ONGOING", ignoreCase = true)
     val isUpcoming: Boolean get() = status.equals("UPCOMING", true) || status.equals("NOT_YET_AIRED", true)
@@ -38,6 +45,8 @@ data class Anime(
 val MATURE_ANIME_GENRES = listOf("Ecchi", "Erotica", "Hentai", "Hentong")
 
 private val MATURE_ANIME_GENRE_KEYS = setOf(
+    // Anime3rb sends Arabic genre names; these are the explicit ones (إيتشي = ecchi, ايروتيكا = erotica).
+    "إيتشي", "ايروتيكا", "هنتاي", "هنتونغ",
     "ecchi", "erotica", "hentai", "hentong", "adult", "mature", "smut",
     "sexual content", "explicit sexual content", "18+", "r18", "r 18", "rx",
     // Explicit sub-genres people search for by name.
@@ -63,6 +72,12 @@ data class Episode(
     val releaseDate: String = "",
     val views: Long = 0,
     val isNew: Boolean = false,
+    /** Episode length in seconds when the source reports it (Anime3rb). */
+    val durationSeconds: Int = 0,
+    /** Anime3rb filler flag. */
+    val isFiller: Boolean = false,
+    /** Anime3rb merged episode count (more than 1 when several episodes were merged into one row). */
+    val mergedCount: Int = 1,
 ) {
     /** Numeric episode index for sorting; fractional episodes (e.g. 12.5) keep their order. */
     val sortKey: Double get() = number.toDoubleOrNull() ?: Double.MAX_VALUE

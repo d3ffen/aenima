@@ -107,8 +107,8 @@ class HomeViewModel(
     private val mangaLibrary: MangaLibrary,
     private val mangaRepository: MangaRepository,
     private val installer: AppInstaller? = null,
-    /** AniList airing schedule, for the "today" strip on Home. */
-    private val schedule: com.fuwanime.data.meta.AniListScheduleRepository? = null,
+    /** Mirai Anime airing schedule (resolved to Anime3rb titles), for the "today" strip on Home. */
+    private val schedule: com.fuwanime.data.remote.MiraiScheduleRepository? = null,
 ) : ViewModel() {
 
     /** Toggles a title's favourite state from the Home hero shelf. */
@@ -116,16 +116,10 @@ class HomeViewModel(
         library.setFavorite(anime, anime.id !in state.value.favoriteIds)
     }
 
-    /** Today's airing lineup for the Home strip; AniList schedule resolved to Anime3rb titles. */
+    /** Today's airing lineup for the Home strip; Mirai Anime's schedule (Riyadh time) resolved to Anime3rb titles. */
     private fun loadTodaySchedule() = viewModelScope.launch {
         val repo = schedule ?: return@launch
-        val cal = java.util.Calendar.getInstance()
-        cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
-        cal.set(java.util.Calendar.MINUTE, 0)
-        cal.set(java.util.Calendar.SECOND, 0)
-        cal.set(java.util.Calendar.MILLISECOND, 0)
-        val from = cal.timeInMillis / 1000
-        val items = repo.day(from, from + 86_400).getOrNull().orEmpty()
+        val items = repo.day(Day.today(TimeZone.getTimeZone("Asia/Riyadh"))).getOrNull().orEmpty()
         if (items.isNotEmpty()) todaySchedule.value = items
     }
 
@@ -139,7 +133,7 @@ class HomeViewModel(
 
     private val feed = MutableStateFlow(HomeFeed())
 
-    /** Today's airing titles (AniList schedule resolved to Anime3rb), for the Today strip under the hero. */
+    /** Today's airing titles (Mirai Anime schedule resolved to Anime3rb), for the Today strip under the hero. */
     private val todaySchedule = MutableStateFlow<List<Anime>>(emptyList())
 
     /** Non-null when a newer GitHub release exists (checked at most once every 6 hours). */

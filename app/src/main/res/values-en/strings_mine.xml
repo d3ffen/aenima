@@ -371,10 +371,9 @@
 • Downloads: pause and resume, Retry after a failure, time left, and a progress notification
 • The \"Most popular\" rail is now \"Newest additions\"
 • Home opens instantly with the last saved feed; the app starts in Arabic by default</string>
-    <string name="whats_new_body_current">• New pure purple &quot;Murasaki&quot; dark theme (settings pages go black, AMOLED stays black)
-• Home opens with a 3D shelf of posters, today\'s airing strip and layers of purple boxes
-• Floating glass bottom bar and a Library header that scrolls away while the tabs stay pinned
-• Player, Schedule and Manga got the calmer purple look; Manga Home has its own hero shelf</string>
+    <string name="whats_new_body_current">• Explore filters now actually filter Anime3rb: type, running/finished, sort by rating/name/release date, genre — with Arabic genre names everywhere
+• Anime detail: age rating, studio, season, Arabic episode titles with length and filler badge, 3rb recommendations and related titles
+• Schedule tab and Home "today" strip now use Mirai Anime\'s weekly schedule (Riyadh time), matched to Anime3rb titles</string>
     <string name="home_live_next">Next</string>
     <string name="home_live_aired">Aired</string>
     <string name="mine_filter_sort">Filter &amp; sort</string>

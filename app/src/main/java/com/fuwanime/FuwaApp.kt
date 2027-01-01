@@ -184,9 +184,9 @@ class AppContainer(private val app: Application) {
     }
     val animeLinkRepository by lazy { AnimeLinkRepository(database.animeLinkDao(), AniListApi.create(metaHttpClient)) }
 
-    /** Airing schedule for the Schedule tab (AniList entries resolved to the Anime3rb catalogue). */
-    val anilistSchedule by lazy {
-        com.fuwanime.data.meta.AniListScheduleRepository(AniListApi.create(metaHttpClient), animeRepository)
+    /** Weekly airing schedule from Mirai Anime's /schedule/ page, resolved to Anime3rb titles. */
+    val miraiSchedule by lazy {
+        com.fuwanime.data.remote.MiraiScheduleRepository(httpClient, animeRepository)
     }
     val skipRepository by lazy { SkipRepository(AniSkipApi.create(metaHttpClient)) }
 

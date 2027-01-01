@@ -116,14 +116,34 @@ class Anime3rbSource(
     fun cachedBrowse(): A3Page? =
         readCache("browse1.json")?.let { Anime3rbParse.page(it) }?.takeIf { it.items.isNotEmpty() }
 
-    /** Newest additions first, like the site. [type] is a site type slug ("tv", "movie", ...). */
-    suspend fun browse(page: Int = 1, type: String? = null): A3Page {
+    /**
+     * Titles list. The API's working filters (verified 2027-01-01):
+     * [type] = site slug (tv, movie, ova, ona, special, tv-special, music, unknown, cm, pv),
+     * [genre] = one genre slug (arrays are ignored), [status] = list of "running" | "finished",
+     * [sortBy] = addition_date | name | release_date | rate, [sortDir] = asc | desc.
+     * (`year` / `season` are silently ignored by the server, so they are not sent.)
+     * The default order is addition_date desc = newest additions first.
+     */
+    suspend fun browse(
+        page: Int = 1,
+        type: String? = null,
+        genre: String? = null,
+        status: List<String> = emptyList(),
+        sortBy: String? = null,
+        sortDir: String? = null,
+    ): A3Page {
         val url = buildString {
             append(base()).append("/api/v1/titles?page=").append(page.coerceAtLeast(1))
             if (!type.isNullOrBlank()) append("&type=").append(URLEncoder.encode(type, "UTF-8"))
+            if (!genre.isNullOrBlank()) append("&genre=").append(URLEncoder.encode(genre, "UTF-8"))
+            status.filter { it.isNotBlank() }.forEach { append("&status[]=").append(URLEncoder.encode(it, "UTF-8")) }
+            if (!sortBy.isNullOrBlank()) append("&sort_by=").append(URLEncoder.encode(sortBy, "UTF-8"))
+            if (!sortDir.isNullOrBlank()) append("&sort_dir=").append(URLEncoder.encode(sortDir, "UTF-8"))
         }
         val json = get(url)
-        if (page == 1 && type.isNullOrBlank()) writeCache("browse1.json", json)
+        if (page == 1 && type.isNullOrBlank() && genre.isNullOrBlank() && status.isEmpty() && sortBy.isNullOrBlank()) {
+            writeCache("browse1.json", json)
+        }
         return Anime3rbParse.page(json)
     }
 
@@ -146,7 +166,13 @@ class Anime3rbSource(
         return Anime3rbParse.synopsisFromSearch(json, q)
     }
 
-    suspend fun genres(): List<A3Genre> = Anime3rbParse.genres(get("${base()}/api/v1/genres"))
+    @Volatile private var genreCache: List<A3Genre>? = null
+
+    /** The 77 genres with Arabic names; cached in memory for the process (the list changes rarely). */
+    suspend fun genres(): List<A3Genre> {
+        genreCache?.takeIf { it.isNotEmpty() }?.let { return it }
+        return Anime3rbParse.genres(get("${base()}/api/v1/genres")).also { if (it.isNotEmpty()) genreCache = it }
+    }
 
     /** Curated rails (`sections[]`) and the newest episodes (`latest_videos`) in one request. */
     suspend fun home(): A3Home {
@@ -227,21 +253,24 @@ object Anime3rbParse {
     fun toAnime(o: JSONObject): Anime? {
         val slug = o.str("slug")
         if (slug.isBlank()) return null
-        // Slugs, title-cased: the app's genre chips and filters speak the legacy catalogue's English names, so an
-        // Arabic label here would silently empty every filtered list. A slug -> Arabic label map belongs in the chips.
+        // The API sends Arabic genre names (أكشن، شونين، غموض...); keep them as-is for the chips and filters.
         val genres = o.optJSONArray("genres")?.objects()
-            ?.mapNotNull { g -> g.str("slug").ifBlank { g.str("name") }.ifBlank { null } }
-            ?.map { s -> genreLabel(s) }.orEmpty()
+            ?.mapNotNull { g -> g.str("name").ifBlank { g.str("slug").ifBlank { null } } }
+            ?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty()
         val alt = o.optJSONArray("alternative_names")?.let { a ->
             (0 until a.length()).mapNotNull { a.optString(it).trim().ifBlank { null } }
         }.orEmpty()
         val poster = o.str("poster_url")
         val cover = o.str("cover_url")
         val released = o.str("released_at")
+        val studios = o.optJSONArray("creators")?.objects().orEmpty()
+            .filter { it.optJSONObject("credit")?.str("slug") == "studio" }
+            .flatMap { c -> c.optJSONArray("creators")?.objects().orEmpty().mapNotNull { x -> x.str("name").ifBlank { null } } }
         return Anime(
             id = Anime3rbId.anime(slug),
             title = o.str("name").ifBlank { slug },
-            synopsis = o.str("plot_summary").ifBlank { o.str("plot") },
+            // Full Arabic plot when the payload carries it (detail), the short summary for list rows.
+            synopsis = o.str("plot").ifBlank { o.str("plot_summary") },
             alternativeTitles = alt.joinToString(", "),
             poster = poster,
             cover = cover.ifBlank { poster },
@@ -249,6 +278,10 @@ object Anime3rbParse {
             year = released.take(4).takeIf { y -> y.length == 4 && y.all(Char::isDigit) }.orEmpty(),
             status = statusOf(o.str("status")),
             genres = genres,
+            studio = studios.firstOrNull().orEmpty(),
+            airedStart = released.take(10).takeIf { it.length == 10 } ?: "",
+            ageRating = o.optJSONObject("age_rating")?.str("name").orEmpty(),
+            releaseSeason = o.str("release_season"),
         )
     }
 
@@ -322,7 +355,11 @@ object Anime3rbParse {
 
     fun detail(json: String, slug: String): Anime {
         val data = JSONObject(json).optJSONObject("data") ?: throw IOException("Anime3rb: empty detail")
-        return toAnime(data)?.copy(id = Anime3rbId.anime(slug)) ?: throw IOException("Anime3rb: unreadable detail")
+        val base = toAnime(data)?.copy(id = Anime3rbId.anime(slug)) ?: throw IOException("Anime3rb: unreadable detail")
+        return base.copy(
+            recommendations = data.optJSONArray("recommendations")?.objects().orEmpty().mapNotNull { toAnime(it) },
+            relatedTitles = data.optJSONArray("related_titles")?.objects().orEmpty().mapNotNull { toAnime(it) },
+        )
     }
 
     fun episodes(json: String, slug: String): List<Episode> = runCatching {
@@ -335,6 +372,9 @@ object Anime3rbParse {
                 title = e.str("name").ifBlank { e.str("heading") },
                 thumbnail = e.str("image_url"),
                 releaseDate = e.str("created_at").take(10),
+                durationSeconds = e.optInt("duration_seconds", 0),
+                isFiller = e.optBoolean("is_filler", false),
+                mergedCount = e.optInt("merged_count", 1).coerceAtLeast(1),
             )
         }.sortedByDescending { it.sortKey }
     }.getOrDefault(emptyList())

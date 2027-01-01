@@ -203,8 +203,9 @@ class DetailViewModel(
 
     /** Titles whose genres resemble this anime's, from a genre-filtered pool, without its own franchise. */
     private suspend fun loadSimilar(anime: Anime) {
-        if (anime.genres.isEmpty()) return
-        val candidates = repo.similarCandidates(anime).getOrNull().orEmpty()
+        if (anime.genres.isEmpty() && anime.recommendations.isEmpty()) return
+        // Anime3rb's own recommendations come with the detail payload; the genre pool is the fallback.
+        val candidates = anime.recommendations + repo.similarCandidates(anime).getOrNull().orEmpty()
         _state.update { s ->
             if (s.anime?.id != anime.id) return@update s
             s.copy(similar = rankSimilar(anime, candidates, exclude = s.seasons.map { it.anime.id }.toSet()))

@@ -194,4 +194,8 @@
 %2$s</string>
     <string name="share_latest_episode">أحدث حلقة %1$s</string>
     <string name="share_failed">لا يوجد تطبيق لاستقبال الصورة</string>
+    <string name="watch_info_season">الموسم</string>
+    <string name="watch_info_age_rating">تصنيف العمر</string>
+    <string name="watch_episode_filler">فلر</string>
+    <string name="watch_episode_merged">دمج %1$d</string>
 </resources>

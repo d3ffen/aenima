@@ -980,8 +980,10 @@ private fun InfoGrid(anime: Anime, meta: AnimeMeta?) {
     val rows = listOfNotNull(
         studio.takeIf { it.isNotBlank() }?.let { stringResource(R.string.watch_info_studio) to it },
         anime.airedStart.takeIf { it.isNotBlank() }?.let { stringResource(R.string.watch_info_aired) to it },
+        anime.releaseSeason.takeIf { it.isNotBlank() }?.let { stringResource(R.string.watch_info_season) to it },
         year.takeIf { it.isNotBlank() }?.let { stringResource(R.string.watch_info_year) to it },
         anime.type.takeIf { it.isNotBlank() }?.let { stringResource(R.string.watch_info_type) to typeLabel(LocalContext.current.resources, it) },
+        anime.ageRating.takeIf { it.isNotBlank() }?.let { stringResource(R.string.watch_info_age_rating) to it },
         totalEpisodes?.let {
             stringResource(R.string.watch_info_total_episodes) to stringResource(R.string.watch_episode_count, it.toString())
         },
@@ -1175,11 +1177,19 @@ private fun EpisodeRow(
             if (ep.title.isNotBlank() && ep.title != "Episode ${ep.number}") {
                 Text(ep.title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(
-                ep.releaseDate,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val metaBits = buildList {
+                ep.releaseDate.takeIf { it.isNotBlank() }?.let(::add)
+                if (ep.durationSeconds > 0) add(stringResource(R.string.stats_minutes, (ep.durationSeconds / 60).coerceAtLeast(1)))
+                if (ep.isFiller) add(stringResource(R.string.watch_episode_filler))
+                if (ep.mergedCount > 1) add(stringResource(R.string.watch_episode_merged, ep.mergedCount))
+            }
+            if (metaBits.isNotEmpty()) {
+                Text(
+                    metaBits.joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         EpisodeDownloadButton(download, onDownload, onDeleteDownload)
     }

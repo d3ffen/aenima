@@ -41,14 +41,14 @@ enum class StatusFilter(@StringRes val label: Int) {
 }
 
 /** [apiType] is the API's `type` value; null means no type filter. Donghua is source-scoped. */
-enum class TypeFilter(@StringRes val label: Int, val apiType: String?) {
+enum class TypeFilter(@StringRes val label: Int, val apiType: String?, val a3Type: String? = null) {
     ALL(R.string.browse_all, null),
-    SERIES(R.string.browse_type_series, "SERIES"),
-    MOVIE(R.string.browse_type_movie, "MOVIE"),
+    SERIES(R.string.browse_type_series, "SERIES", "tv"),
+    MOVIE(R.string.browse_type_movie, "MOVIE", "movie"),
     LIVE_ACTION(R.string.browse_type_live_action, "LIVE ACTION"),
-    ONA(R.string.browse_type_ona, "ONA"),
-    OVA(R.string.browse_type_ova, "OVA"),
-    SPECIAL(R.string.browse_type_special, "SPECIAL"),
+    ONA(R.string.browse_type_ona, "ONA", "ona"),
+    OVA(R.string.browse_type_ova, "OVA", "ova"),
+    SPECIAL(R.string.browse_type_special, "SPECIAL", "special"),
     DONGHUA(R.string.browse_type_donghua, "DONGHUA"),
     MANGA(R.string.browse_type_manga2, "MANGA"),
     MANHWA(R.string.browse_type_manhwa, "MANHWA"),
@@ -114,6 +114,8 @@ data class ExploreUiState(
     val loadingMore: Boolean = false,
     val endReached: Boolean = false,
     val error: UiText? = null,
+    /** Anime3rb genres: slug to Arabic name, from /api/v1/genres (used by the genre sheet and chip labels). */
+    val genres: List<Pair<String, String>> = emptyList(),
     /** Manga hits, only for kinds that include manga. */
     val mangaResults: List<Manga> = emptyList(),
     val mangaLoading: Boolean = false,
@@ -161,6 +163,15 @@ class ExploreViewModel(
                 ?.let { name -> runCatching { SearchKind.valueOf(name) }.getOrNull() }
                 ?.let { kind -> _state.update { s -> s.copy(filters = s.filters.copy(kind = kind)) } }
             reload()
+        }
+        viewModelScope.launch {
+            // The 77 Anime3rb genres with their Arabic names (slug -> name); cached by the catalog themselves.
+            repo.anime3rbGenres().getOrNull()?.takeIf { it.isNotEmpty() }?.let { list ->
+                _state.update { it.copy(genres = list) }
+                // A genre preset (Home quick genres / saved state) arrived before the slug map: refetch so the
+                // API -> slug filter applies to every page, not just the loaded ones.
+                if (_state.value.filters.genres.size == 1 && a3GenreSlug(_state.value.filters) != null) reload()
+            }
         }
         viewModelScope.launch {
             settingsStore.hideMature.distinctUntilChanged().drop(1).collect { reload() }
@@ -218,9 +229,9 @@ class ExploreViewModel(
         val after = change(before)
         if (after == before) return
         _state.update { it.copy(filters = after) }
-        // Sort, query, type and genre affect the query; status is filtered client-side.
+        // Sort, query, type, status and genre all reach the Anime3rb query now.
         if (after.sort != before.sort || after.query != before.query || after.type != before.type ||
-            after.genres != before.genres
+            after.genres != before.genres || after.status != before.status
         ) reload()
         else refilter(fillPage = true)
     }
@@ -259,6 +270,40 @@ class ExploreViewModel(
         if (f.kind.includesManga) searchManga(f.query) else _state.update { it.copy(mangaResults = emptyList(), mangaLoading = false) }
     }
 
+    private fun a3Status(f: ExploreFilters): List<String> = when (f.status) {
+        StatusFilter.ALL -> emptyList()
+        StatusFilter.ONGOING -> listOf("running")
+        StatusFilter.FINISHED -> listOf("finished")
+    }
+
+    /** SortOrder -> Anime3rb `sort_by` / `sort_dir` (addition_date is the server default newest-first). */
+    private fun a3Sort(f: ExploreFilters): Pair<String, String> = when (f.sort) {
+        SortOrder.POPULAR -> "rate" to "desc"
+        SortOrder.TITLE -> "name" to "asc"
+        SortOrder.LATEST -> "addition_date" to "desc"
+    }
+
+    /** Single selected genre -> its Anime3rb slug (the API takes one slug; arrays are ignored). */
+    private fun a3GenreSlug(f: ExploreFilters): String? {
+        if (f.genres.size != 1) return null
+        val name = f.genres.first()
+        return _state.value.genres.firstOrNull { it.second == name }?.first
+    }
+
+    /** Fetch titles for [page] with the current Explore filters pushed down to the Anime3rb API. */
+    private suspend fun a3Browse(f: ExploreFilters, page: Int): Result<List<Anime>> {
+        val (sortBy, sortDir) = a3Sort(f)
+        return repo.anime3rbBrowse(
+            page = page,
+            includeMature = includeMature(),
+            type = f.type.a3Type,
+            genre = a3GenreSlug(f),
+            status = a3Status(f),
+            sortBy = sortBy,
+            sortDir = sortDir,
+        )
+    }
+
     /** Anime3rb is the only anime catalogue: search when typing, newest pages when the query is empty. */
     private fun searchAnime3rb(query: String) {
         anime3rbJob?.cancel()
@@ -270,8 +315,9 @@ class ExploreViewModel(
                     anime3rbEnd = true
                     repo.anime3rbSearch(q, includeMature())
                 } else {
+                    val f = _state.value.filters
                     coroutineScope {
-                        (1..2).map { page -> async { repo.anime3rbBrowse(page, includeMature()).getOrDefault(emptyList()) } }
+                        (1..2).map { page -> async { a3Browse(f, page).getOrDefault(emptyList()) } }
                             .awaitAll().flatten().let { Result.success(it) }
                     }
                 }
@@ -305,7 +351,7 @@ class ExploreViewModel(
             _state.update { it.copy(loadingMore = true) }
             val page = anime3rbNextPage
             val result = try {
-                repo.anime3rbBrowse(page, includeMature())
+                a3Browse(_state.value.filters, page)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

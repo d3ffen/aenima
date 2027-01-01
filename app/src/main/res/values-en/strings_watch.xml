@@ -201,4 +201,8 @@
 %2$s</string>
     <string name="share_latest_episode">Latest episode %1$s</string>
     <string name="share_failed">No app can receive the image</string>
+    <string name="watch_info_season">Season</string>
+    <string name="watch_info_age_rating">Age rating</string>
+    <string name="watch_episode_filler">Filler</string>
+    <string name="watch_episode_merged">%1$d merged</string>
 </resources>

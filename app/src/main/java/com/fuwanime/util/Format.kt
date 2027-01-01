@@ -97,7 +97,8 @@ enum class Day(val apiValue: String, @StringRes val full: Int, @StringRes val sh
     SUNDAY("minggu", R.string.common_day_sunday, R.string.common_day_sunday_short);
 
     companion object {
-        fun today(): Day = of(Calendar.getInstance().get(Calendar.DAY_OF_WEEK))
+        fun today(zone: java.util.TimeZone = java.util.TimeZone.getDefault()): Day =
+            of(Calendar.getInstance(zone).get(Calendar.DAY_OF_WEEK))
 
         /** [dayOfWeek] is a [Calendar.DAY_OF_WEEK] value. */
         fun of(dayOfWeek: Int): Day = when (dayOfWeek) {

@@ -90,7 +90,7 @@ class ScheduleViewModel(
     private val repo: AnimeRepository,
     library: LibraryRepository,
     settingsStore: SettingsStore,
-    private val schedule: com.fuwanime.data.meta.AniListScheduleRepository,
+    private val schedule: com.fuwanime.data.remote.MiraiScheduleRepository,
 ) : ViewModel() {
     private val _days = MutableStateFlow(Day.entries.associateWith { DaySchedule() })
     val days: StateFlow<Map<Day, DaySchedule>> = _days.asStateFlow()
@@ -115,10 +115,9 @@ class ScheduleViewModel(
         if (current.loading || (current.loaded && !force)) return
         _days.update { it + (day to current.copy(loading = true, error = null)) }
         viewModelScope.launch {
-            // The legacy schedule API is behind Cloudflare and Animekompi is not in this catalogue: the week's
-            // airing entries come from AniList, resolved to Anime3rb titles (tapping a card opens a playable entry).
-            val (from, to) = dayRange(day)
-            val result = schedule.day(from, to)
+            // The weekly schedule comes from Mirai Anime's /schedule/ page (Riyadh time), resolved to Anime3rb
+            // titles (tapping a card opens a playable entry; Mirai-only titles are skipped).
+            val result = schedule.day(day)
             _days.update { map ->
                 map + (day to DaySchedule(
                     // Earliest release first; unknown times sink to the bottom.
@@ -134,40 +133,16 @@ class ScheduleViewModel(
     }
 }
 
-/** Epoch seconds [start, end) of the next occurrence of [day] at local midnight. */
-private fun dayRange(day: Day): Pair<Long, Long> {
-    val cal = java.util.Calendar.getInstance()
-    val today = cal.get(java.util.Calendar.DAY_OF_WEEK)
-    val target = when (day) {
-        Day.MONDAY -> java.util.Calendar.MONDAY
-        Day.TUESDAY -> java.util.Calendar.TUESDAY
-        Day.WEDNESDAY -> java.util.Calendar.WEDNESDAY
-        Day.THURSDAY -> java.util.Calendar.THURSDAY
-        Day.FRIDAY -> java.util.Calendar.FRIDAY
-        Day.SATURDAY -> java.util.Calendar.SATURDAY
-        Day.SUNDAY -> java.util.Calendar.SUNDAY
-    }
-    var delta = target - today
-    if (delta < 0) delta += 7
-    cal.add(java.util.Calendar.DAY_OF_YEAR, delta)
-    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
-    cal.set(java.util.Calendar.MINUTE, 0)
-    cal.set(java.util.Calendar.SECOND, 0)
-    cal.set(java.util.Calendar.MILLISECOND, 0)
-    val from = cal.timeInMillis / 1000
-    return from to (from + 86_400)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleRoute(onAnimeClick: OpenAnime) {
     val vm: ScheduleViewModel = fuwaViewModel { c, _ ->
-        ScheduleViewModel(c.animeRepository, c.libraryRepository, c.settingsStore, c.anilistSchedule)
+        ScheduleViewModel(c.animeRepository, c.libraryRepository, c.settingsStore, c.miraiSchedule)
     }
     val days by vm.days.collectAsStateWithLifecycle()
     val favoriteIds by vm.favoriteIds.collectAsStateWithLifecycle()
     var mineOnly by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    val today = Day.today()
+    val today = Day.today(java.util.TimeZone.getTimeZone("Asia/Riyadh"))
     // Pages 0–6 are the days; the last page is "Musim ini".
     val pager = rememberPagerState(initialPage = today.ordinal) { Day.entries.size + 1 }
     val scope = rememberCoroutineScope()

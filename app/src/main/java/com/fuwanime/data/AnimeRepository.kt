@@ -205,7 +205,11 @@ class AnimeRepository(
             AnimeDetail(animeCache.merge(id, asSrc.detail(id), ::mergeAnime)!!, emptyList())
         } else if (isAnime3rbId(id)) {
             val a3 = anime3rb ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
-            AnimeDetail(animeCache.merge(id, a3.detail(id), ::mergeAnime)!!, emptyList())
+            val detail = a3.detail(id)
+            AnimeDetail(
+                animeCache.merge(id, detail, ::mergeAnime)!!,
+                detail.relatedTitles.filter { it.id.isNotBlank() && it.id != id }.map { SeasonEntry(it, "") },
+            )
         } else if (isAnimekompiId(id)) {
             val ak = animekompi ?: throw UiTextException(UiText(R.string.common_error_anime_not_found))
             AnimeDetail(animeCache.merge(id, ak.detail(id), ::mergeAnime)!!, emptyList())
@@ -690,12 +694,27 @@ class AnimeRepository(
 
     // --- Anime3rb browse/search (Arabic catalogue, the fork's primary source) ---
 
-    suspend fun anime3rbBrowse(page: Int = 1, includeMature: Boolean = false): Result<List<Anime>> = io {
+    /**
+     * Anime3rb titles list. Optional API filters: [type] (tv/movie/ova/ona/special/tv-special/music/unknown/cm/pv),
+     * [genre] (single genre slug), [status] ("running" | "finished"), [sortBy] (addition_date/name/release_date/rate),
+     * [sortDir] (asc | desc). Without filters it is the newest-additions feed.
+     */
+    suspend fun anime3rbBrowse(
+        page: Int = 1,
+        includeMature: Boolean = false,
+        type: String? = null,
+        genre: String? = null,
+        status: List<String> = emptyList(),
+        sortBy: String? = null,
+        sortDir: String? = null,
+    ): Result<List<Anime>> = io {
         val a3 = anime3rb?.takeIf { enabled("a3") } ?: return@io emptyList()
-        val fetched = runCatching { a3.browse(page).items }
+        val fetched = runCatching { a3.browse(page, type, genre, status, sortBy, sortDir).items }
         val items = fetched.getOrNull() ?: run {
             // Page 1 failing (offline / 503): fall back to the last saved page so Home is not empty.
-            if (page == 1) a3.cachedBrowse()?.items ?: throw fetched.exceptionOrNull()!!
+            if (page == 1 && type.isNullOrBlank() && genre.isNullOrBlank() && status.isEmpty() && sortBy.isNullOrBlank()) {
+                a3.cachedBrowse()?.items ?: throw fetched.exceptionOrNull()!!
+            }
             throw fetched.exceptionOrNull()!!
         }
         remember(if (includeMature) items else visible(items))
