@@ -43,9 +43,6 @@ A community fork of [**FuwaStream**](https://github.com/fuwanime/fuwastream) by 
   <img src="docs/screenshots/library.webp" width="24%" alt="Library — continue watching and history" />
   <img src="docs/screenshots/settings.webp" width="24%" alt="Settings — Arabic/English, dark theme, AMOLED, content filters" />
 </p>
-<p align="center">
-  <img src="docs/screenshots/about.webp" width="24%" alt="About Ænima — FuwaStream credits and GPL-3.0 licence" />
-</p>
 
 | Screen | What it shows |
 | --- | --- |
