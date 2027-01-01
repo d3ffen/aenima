@@ -9,9 +9,9 @@ contributors. This file is the technical record of **everything this fork change
   all modifications below are released under the same licence.
 - **Fork repository:** <https://github.com/d3ffen/aenima>
 - **Release APKs:** <https://github.com/d3ffen/aenima/releases> · <https://d3ffen.github.io/aenima/>
-- **Upstream acknowledgement:** upstream `main` continued to be read as a reference only (latest reviewed
-  `37a1cfd`, 2026-12-21). The three safe upstream fixes listed under "Imported from upstream" were ported manually;
-  this repository does not merge upstream branches.
+- **Upstream acknowledgement:** upstream `main` continued to be read as a reference only (reviewed `37a1cfd`, 2026-12-21,
+  and `7e5dca7`, 2026-12-31 for the Murasaki UI port). The upstream changes listed under "Imported from upstream" were
+  ported manually; this repository does not merge upstream branches.
 
 ---
 
@@ -171,3 +171,47 @@ VERSION_CODE=13 VERSION_NAME=1.0.12-ar \
 ```
 
 See the top-level [README](../README.md) for the user-facing description, credits and licence.
+
+## 11. Version 1.2 — Murasaki UI port (2027-01-01)
+
+Ported the upstream Murasaki redesign (upstream commits `f8aa758`, `0a6e6c3`, `ff69625`, `14e829e`, plus the
+detail-page layout from `3e4407e`) on top of this fork. The fork's catalogue (Anime3rb + 3asq), Arabic/English
+strings, downloader features and "no views counters" rule stay unchanged.
+
+- **Theme (`ui/theme/`)**: `Theme.kt`, `AnimeTheme.kt`, `ModeAccent.kt` replaced with the upstream Murasaki
+  versions; new `ShelfColors.kt` (per-mode shelf palette: header/stage/glow/floor/spine/button/layers/navBar, anime
+  versus manga shelves, AMOLED variant); `LocalMurasaki` (fixed dark palette when dynamic colour is off),
+  `BlackPages` (settings pages black in the app's own dark palette), `PanelShape`. Widget + window colours updated
+  (`values/colors.xml`, `values-night/widget_colors.xml`). Light theme unchanged.
+- **Home (`ui/home/`)**: new `ShelfHero.kt` (3D looping poster shelf), `ShelfGeometry.kt`, `HomeLayers.kt` (pinned
+  shelf + stacked purple box layers + `LocalHomeLayerTracker`), `HomeRows.kt` (`TodayStrip`, `PopularCapsules`),
+  `TodayLineup.kt` (NEXT/LATER/AIRED/UNKNOWN phases, Jakarta clock), updated `HeroSize.kt`. `HomeScreen.kt` rebuilt
+  in the layered structure using this fork's rails (airing, top rated, classics, newest additions, latest); the
+  1.0.13 duplicate-key fix for the latest rail is kept (`distinctBy { anime.id }`). `HomeViewModel.kt` now carries
+  `favoriteIds` + `toggleFavorite` for the shelf's favourite button and a `today` lineup fetched from the AniList
+  schedule (`AniListScheduleRepository`) resolved to Anime3rb titles.
+- **Navigation**: floating glass capsule bottom bar (`NavCapsule = RoundedCornerShape(36.dp)`, shadow, outline,
+  Haze `tintedGlass`, shelf nav colours), `LocalHomeLayerTracker` provider, content `hazeSource` while the bar is
+  visible; `ModeTopBar.kt` takes its header colour from the shelf (`tint`); Settings / Storage / Source status
+  routes wrapped in `BlackPages`.
+- **Library (`ui/library/`)**: new `LibraryHeader.kt` (pinned tab row, title/weekly line scroll away, dividers,
+  `LibraryFilterSheet` for status + sort, `WeekLine`, `LibraryBody`, `LibraryFrame`); `LibraryScreen.kt` merged
+  with the new header while keeping the fork's download list (pause/resume, ETA, running-speed text) and
+  `pauseDownload`/`resumeDownload` on the view model.
+- **Components (`ui/components/`)**: upstream `Components.kt`, new `Frosted.kt`, `ProgressLine.kt`; `PosterCard` /
+  `PosterRow` gain the `flat` style (22dp poster), `ProgressLine` used on continue-watching cards.
+- **Anime detail (`ui/detail/DetailScreen.kt`)**: new Episodes / About tabs (`PrimaryTabRow`), top-bar Share button
+  + `ui/share/ShareTitleDialog.kt` / `TitleShareCard.kt` (Ænima wordmark, `aenima-*.png`, share link to
+  `https://d3ffen.github.io/aenima/`), solid-bar threshold 180dp, `FuwaChip` page-range chips, Murasaki poster-wash
+  guard. Still no view counters (fork rule) and no comments section (not in this fork).
+- **Player / Schedule / Manga**: new `ui/player/PlayerLook.kt` (`PlayerTheme`, `PlayerTitleBlock`, calmer purple
+  page, episode label/button colours) + `PlayerScreen.kt` updated; new `ui/schedule/ScheduleLook.kt` (sink gradient,
+  transparent tab colour, divider, `SchedulePages`) + `ScheduleScreen.kt` updated; `MangaHome.kt` gets the
+  `ShelfHero` manga hero.
+- **Strings**: `home_live_next`, `home_live_aired`, `mine_filter_sort`, `share_title`, `share_caption`,
+  `share_latest_episode`, `share_failed` added in `values`, `values-en`, `values-ar`; `whats_new_body_current`
+  now holds the 1.2 notes.
+- **Tests**: `ModeAccentTest` replaced with the upstream Murasaki contrast tests; `HeroItemsTest` keeps the
+  duplicate-id regression test; the Ænima wordmark still comes from `wordmark_brand`/`wordmark_suffix` resources so
+  `HardcodedUiTextTest` passes. Full suite green (1,127 tests, 4 skipped).
+- **Version**: 1.2 (versionCode 16), signed universal APK `aenima.apk` on release `v1.2`.

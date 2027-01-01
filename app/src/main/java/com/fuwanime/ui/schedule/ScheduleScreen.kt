@@ -194,7 +194,13 @@ fun ScheduleRoute(onAnimeClick: OpenAnime) {
             selected = mineOnly,
             modifier = Modifier.padding(start = 20.dp, bottom = 8.dp),
         )
-        PrimaryScrollableTabRow(selectedTabIndex = pager.currentPage, edgePadding = 12.dp) {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = pager.currentPage,
+            modifier = Modifier.scheduleSink(0.45f, 1f),
+            containerColor = scheduleTabColor(),
+            edgePadding = 12.dp,
+            divider = { ScheduleTabDivider() },
+        ) {
             Day.entries.forEachIndexed { i, day ->
                 Tab(
                     selected = pager.currentPage == i,
@@ -216,7 +222,7 @@ fun ScheduleRoute(onAnimeClick: OpenAnime) {
                 text = { Text(stringResource(R.string.browse_schedule_season_tab)) },
             )
         }
-        HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+        SchedulePages(pager) { page ->
             val day = Day.entries.getOrNull(page) ?: run {
                 SeasonPage(
                     state = seasonTabState(days.values),
@@ -225,7 +231,7 @@ fun ScheduleRoute(onAnimeClick: OpenAnime) {
                     favoriteIds = favoriteIds,
                     mineOnly = mineOnly,
                 )
-                return@HorizontalPager
+                return@SchedulePages
             }
             val schedule = days.getValue(day)
             val shown = if (mineOnly) schedule.items.filter { it.id in favoriteIds } else schedule.items

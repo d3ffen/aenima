@@ -377,9 +377,11 @@
 • Downloads: pause and resume, Retry after a failure, time left, and a progress notification
 • The \"Most popular\" rail is now \"Newest additions\"
 • Home opens instantly with the last saved feed; the app starts in Arabic by default</string>
-    <string name="whats_new_body_current">• Schedule tab is back: the week\'s airing list from AniList, matched to Anime3rb titles
-• New Obsidian dark theme with Lavender (anime) and Sakura (manga) accents
-• Genre chips on detail show 5 + a &quot;+N&quot; expand chip
-• Fixed the WEBTOON duplicate-chapter crash
-• About &amp; credits now available in Settings (including the FuwaStream GPL-3.0 credit)</string>
+    <string name="whats_new_body_current">• New pure purple &quot;Murasaki&quot; dark theme (settings pages go black, AMOLED stays black)
+• Home opens with a 3D shelf of posters, today\'s airing strip and layers of purple boxes
+• Floating glass bottom bar and a Library header that scrolls away while the tabs stay pinned
+• Player, Schedule and Manga got the calmer purple look; Manga Home has its own hero shelf</string>
+    <string name="home_live_next">Next</string>
+    <string name="home_live_aired">Aired</string>
+    <string name="mine_filter_sort">Filter &amp; sort</string>
 </resources>

@@ -51,4 +51,10 @@ class HeroItemsTest {
     @Test fun emptyEverythingGivesNoPages() {
         assertTrue(heroItems(emptyList(), emptyList()).pages.isEmpty())
     }
+
+    @Test fun duplicateTrendingIdsYieldOnePageEach() {
+        // 3rb latest_videos can list two episodes of the same title; hero pages must not repeat an id.
+        val r = heroItems(emptyList(), listOf(a("a3:xing-men"), a("a3:xing-men"), a("a3:other")))
+        assertEquals(listOf(HeroPage.Spotlight(a("a3:xing-men")), HeroPage.Spotlight(a("a3:other"))), r.pages)
+    }
 }

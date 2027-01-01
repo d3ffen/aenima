@@ -196,4 +196,9 @@
         <item quantity="one">%1$d episode sent to ADM</item>
         <item quantity="other">%1$d episodes sent to ADM</item>
     </plurals>
+    <string name="share_title">Share anime</string>
+    <string name="share_caption">Watch %1$s on Ænima
+%2$s</string>
+    <string name="share_latest_episode">Latest episode %1$s</string>
+    <string name="share_failed">No app can receive the image</string>
 </resources>

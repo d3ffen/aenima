@@ -1,4 +1,11 @@
 package com.fuwanime.ui.home
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import com.fuwanime.ui.components.ProgressLine
+import android.content.res.Resources
+import androidx.compose.ui.unit.Dp
+import com.fuwanime.data.LatestRelease
 import com.fuwanime.ui.components.FuwaLinearProgress
 
 import androidx.activity.compose.ReportDrawnWhen
@@ -12,15 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material.icons.rounded.Restore
 import com.fuwanime.ui.components.FuwaSnackbarHost
-import com.fuwanime.ui.components.IconWithTooltip
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxHeight
-import com.fuwanime.ui.components.LocalBlurEnabled
 import com.fuwanime.ui.components.LocalNavBarPadding
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,98 +31,78 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import com.fuwanime.ui.motion.LocalReduceMotion
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.fuwanime.ui.components.ImageScrim
-import com.fuwanime.ui.components.Pill
-import com.fuwanime.ui.components.TagChip
-import androidx.compose.ui.unit.Dp
+import com.fuwanime.ui.components.FuwaChip
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import com.fuwanime.ui.motion.LocalReduceMotion
 import com.fuwanime.ui.motion.Motion
 import com.fuwanime.ui.motion.sharedPosterKey
 import com.fuwanime.ui.motion.sharedKey
 import com.fuwanime.ui.motion.pressScale
 import com.fuwanime.ui.motion.OpenAnime
 import com.fuwanime.data.Anime
+import com.fuwanime.util.remainingLabel
+import com.fuwanime.ui.theme.PanelShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.material3.CircularProgressIndicator
 import com.fuwanime.data.UpdateRepository
 import com.fuwanime.data.local.MangaHistoryEntity
 import com.fuwanime.data.local.WatchHistoryEntity
@@ -130,15 +110,15 @@ import com.fuwanime.ui.components.ContinueWatchingCard
 import com.fuwanime.ui.components.ErrorState
 import com.fuwanime.ui.components.NetImage
 import com.fuwanime.ui.components.RefreshHairline
-import com.fuwanime.ui.components.PosterCard
 import com.fuwanime.ui.components.PosterRow
 import com.fuwanime.ui.components.SectionHeader
-import com.fuwanime.ui.components.SkeletonBox
-import com.fuwanime.util.airTime
 import com.fuwanime.util.compactNumber
 import com.fuwanime.util.relativeTime
 import com.fuwanime.util.fuwaViewModel
-import kotlinx.coroutines.delay
+
+/** Cards of today's strip on Beranda; the schedule holds the rest. */
+
+private const val TODAY_CARDS = 12
 
 val QuickGenres = listOf(
     "Action", "Fantasy", "Romance", "Comedy", "Isekai", "Slice of Life",
@@ -157,6 +137,7 @@ fun HomeRoute(
         HomeViewModel(
             c.animeRepository, c.libraryRepository, c.updateRepository, c.settingsStore,
             c.networkStatus, c.mangaLibrary, c.mangaRepository, c.appInstaller,
+            c.anilistSchedule,
         )
     }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -167,23 +148,22 @@ fun HomeRoute(
         if (install is HomeViewModel.Install.NeedsPermission) vm.permissionIntent()?.let { permissionLauncher.launch(it) }
     }
     LaunchedEffect(Unit) { vm.onOpened() }
-    Box(Modifier.fillMaxSize()) {
-        HomeScreen(
-            state = state,
-            todayLabel = stringResource(vm.today.full),
-            onRefresh = vm::refresh,
-            update = update,
-            install = install,
-            onInstallUpdate = vm::installUpdate,
-            onDismissUpdate = vm::dismissUpdate,
-            onAnimeClick = onAnimeClick,
-            onContinue = onContinue,
-            onMangaContinue = onMangaContinue,
-            onHideContinue = vm::hideFromContinue,
-            onSchedule = onSchedule,
-            onExplore = onExplore,
-        )
-    }
+    HomeScreen(
+        state = state,
+        todayLabel = stringResource(vm.today.full),
+        onRefresh = vm::refresh,
+        update = update,
+        install = install,
+        onInstallUpdate = vm::installUpdate,
+        onDismissUpdate = vm::dismissUpdate,
+        onAnimeClick = onAnimeClick,
+        onContinue = onContinue,
+        onMangaContinue = onMangaContinue,
+        onHideContinue = vm::hideFromContinue,
+        onSchedule = onSchedule,
+        onExplore = onExplore,
+        onToggleFavorite = vm::toggleFavorite,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -202,52 +182,78 @@ private fun HomeScreen(
     onHideContinue: (HomeContinue) -> Unit,
     onSchedule: () -> Unit,
     onExplore: (String?) -> Unit,
+    onToggleFavorite: (Anime) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
+    val reduceMotion = LocalReduceMotion.current
+    val tracker = LocalHomeLayerTracker.current
+    DisposableEffect(tracker, listState) {
+        tracker?.follow(listState)
+        onDispose { tracker?.release(listState) }
+    }
     val feed = state.feed
     val heroPages = remember(state.feed, state.continueItems) { state.heroPages }
     ReportDrawnWhen { feed.popular.isNotEmpty() }
     var showUpdateSheet by remember { mutableStateOf(false) }
 
     PullToRefreshBox(isRefreshing = feed.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp + LocalNavBarPadding.current), modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(bottom = 24.dp + LocalNavBarPadding.current),
+            modifier = Modifier.fillMaxSize().homeLayerBackdrop(listState),
+        ) {
+            // Stays put while the boxes below slide over it.
             item(key = "hero") {
                 val heroLoading = feed.loading && heroPages.pages.isEmpty()
-                Crossfade(heroLoading, animationSpec = tween(Motion.Medium), label = "hero") { loading ->
+                Crossfade(
+                    heroLoading,
+                    modifier = Modifier.pinnedShelf(listState, pin = !reduceMotion),
+                    animationSpec = tween(Motion.Medium),
+                    label = "hero",
+                ) { loading ->
                     if (loading) {
-                        SkeletonBox(
-                            Modifier.padding(top = heroClearance()).padding(horizontal = 20.dp)
-                                .fillMaxWidth().height(heroCardHeightDp(LocalDensity.current.fontScale).dp),
-                            shape = MaterialTheme.shapes.large,
-                        )
+                        ShelfHeroSkeleton(underlap = LayerOverlap)
                     } else if (heroPages.pages.isNotEmpty()) {
-                        HeroPager(heroPages.pages, { onAnimeClick(it, "home-hero") }, onContinue)
+                        HomeHero(heroPages.pages, feed, state.favoriteIds, { onAnimeClick(it, "home-hero") }, onContinue, onToggleFavorite)
                     } else {
                         Spacer(Modifier.height(8.dp))
                     }
                 }
             }
 
-            // Below the hero, not under the status bar where the edge-to-edge hero starts.
-            if (update != null) {
-                item(key = "updateBanner") {
-                    UpdateBanner(update, onClick = { showUpdateSheet = true }, onDismiss = onDismissUpdate)
+            val boxes = HomeLayerScope(this)
+
+            // Right under the hero, so the first screen always shows what today brings.
+            if (feed.loading || feed.today.isNotEmpty()) {
+                boxes.item(LAYER_TODAY, key = "today") {
+                    Section(stringResource(R.string.browse_home_today), subtitle = todayLabel, onSeeAll = onSchedule, top = 16.dp, gap = 8.dp) {
+                        if (feed.today.isEmpty()) {
+                            TodayStripSkeleton()
+                        } else {
+                            val slots = remember(feed.today) { todayLineup(feed.today, scheduleClock()).take(TODAY_CARDS) }
+                            TodayStrip(slots, onClick = { onAnimeClick(it, "home-today") }, origin = "home-today")
+                        }
+                    }
                 }
             }
 
-            if (state.updates.total > 0) {
-                item(key = "updatesSummary") { UpdatesSummary(state.updates) }
+            // At most one banner, so the feed stays breathable.
+            when {
+                update != null -> boxes.item(LAYER_TODAY, key = "updateBanner") {
+                    UpdateBanner(update, onClick = { showUpdateSheet = true }, onDismiss = onDismissUpdate)
+                }
+                state.updates.total > 0 -> boxes.item(LAYER_TODAY, key = "updatesSummary") { UpdatesSummary(state.updates) }
             }
 
             if (feed.error != null && feed.popular.isEmpty()) {
-                item { ErrorState(feed.error, onRefresh) }
+                boxes.item(LAYER_TODAY, key = "error") { ErrorState(feed.error, onRefresh) }
             }
 
             if (heroPages.continueRemainder.isNotEmpty()) {
-                item(key = "cw") {
+                boxes.item(LAYER_TODAY, key = "cw") {
                     Section(stringResource(R.string.browse_home_continue)) {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             items(
@@ -279,13 +285,14 @@ private fun HomeScreen(
             }
 
             if (state.collectionLatest.isNotEmpty()) {
-                item(key = "collectionLatest") {
+                boxes.item(LAYER_TODAY, key = "collectionLatest") {
                     Section(stringResource(R.string.ux_collection_updates)) {
                         PosterRow(
                             state.collectionLatest.map { it.anime },
                             loading = false,
                             onClick = { onAnimeClick(it, "home-collection") },
                             origin = "home-collection",
+                            flat = true,
                             caption = { a -> state.collectionLatest.firstOrNull { it.anime.id == a.id }?.episodeLabel },
                         )
                     }
@@ -293,79 +300,64 @@ private fun HomeScreen(
             }
 
             if (feed.loading || feed.latest.isNotEmpty()) {
-                item(key = "latest") {
-                    Section(stringResource(R.string.browse_home_latest)) {
-                        val releases = remember(feed.latest) { feed.latest.associateBy { it.anime.id } }
+                boxes.item(LAYER_LATEST, key = "latest") {
+                    Section(stringResource(R.string.browse_home_latest), top = 24.dp) {
+                        // 3rb can list two fresh episodes of the same title in latest_videos: one card per anime
+                        // (newest first) or the LazyRow key "a3:<slug>" repeats and the Home screen crashes.
+                        val latestReleases = remember(feed.latest) { feed.latest.distinctBy { it.anime.id } }
+                        val releases = remember(latestReleases) { latestReleases.associateBy { it.anime.id } }
                         val res = LocalContext.current.resources
-                        PosterRow(feed.latest.map { it.anime }, feed.loading, { onAnimeClick(it, "home-latest") }, origin = "home-latest", isNew = { true }, caption = { a ->
-                            releases[a.id]?.let { r ->
-                                listOf(r.episodeLabel.trim(), relativeTime(res, r.updatedAt))
-                                    .filter { it.isNotBlank() }
-                                    .joinToString(" · ")
-                                    .ifBlank { null }
-                            }
-                        })
-                    }
-                }
-            }
-
-            if (feed.loading || feed.today.isNotEmpty()) {
-                item(key = "today") {
-                    Section(stringResource(R.string.browse_home_today), subtitle = todayLabel, onSeeAll = onSchedule) {
-                        val releaseFmt = stringResource(R.string.browse_release_at, "%1\$s")
-                        PosterRow(feed.today, feed.loading, { onAnimeClick(it, "home-today") }, origin = "home-today", caption = { a ->
-                            a.nextAirTime.takeIf { it.isNotBlank() }?.let { releaseFmt.format(airTime(it)) }
+                        PosterRow(latestReleases.map { it.anime }, feed.loading, { onAnimeClick(it, "home-latest") }, origin = "home-latest", flat = true, isNew = { true }, caption = { a ->
+                            releases[a.id]?.let { releaseLabel(res, it) }
                         })
                     }
                 }
             }
 
             if (feed.loading || feed.thisSeason.isNotEmpty()) {
-                item(key = "season") {
+                boxes.item(LAYER_LATEST, key = "season") {
                     Section(stringResource(R.string.browse_home_airing), subtitle = stringResource(R.string.browse_home_airing_subtitle)) {
-                        PosterRow(
-                            feed.thisSeason, feed.loading, { onAnimeClick(it, "home-season") },
-                            origin = "home-season",
-                        )
+                        PosterRow(feed.thisSeason, feed.loading, { onAnimeClick(it, "home-season") }, origin = "home-season", flat = true)
                     }
                 }
             }
 
             if (feed.loading || feed.topRated.isNotEmpty()) {
-                item(key = "top_rated") {
+                boxes.item(LAYER_LATEST, key = "top_rated") {
                     Section(stringResource(R.string.home_top_rated), subtitle = stringResource(R.string.home_top_rated_subtitle)) {
-                        PosterRow(feed.topRated, feed.loading, { onAnimeClick(it, "home-top-rated") }, origin = "home-top-rated")
+                        PosterRow(feed.topRated, feed.loading, { onAnimeClick(it, "home-top-rated") }, origin = "home-top-rated", flat = true)
                     }
                 }
             }
 
             if (feed.loading || feed.classics.isNotEmpty()) {
-                item(key = "classics") {
+                boxes.item(LAYER_LATEST, key = "classics") {
                     Section(stringResource(R.string.home_classics), subtitle = stringResource(R.string.home_classics_subtitle)) {
-                        PosterRow(feed.classics, feed.loading, { onAnimeClick(it, "home-classics") }, origin = "home-classics")
+                        PosterRow(feed.classics, feed.loading, { onAnimeClick(it, "home-classics") }, origin = "home-classics", flat = true)
                     }
                 }
             }
 
-            item(key = "popular") {
-                Section(stringResource(R.string.home_newest_additions), subtitle = stringResource(R.string.home_newest_additions_subtitle), onSeeAll = { onExplore(null) }) {
+            boxes.item(LAYER_POPULAR, key = "popular") {
+                Section(stringResource(R.string.home_newest_additions), subtitle = stringResource(R.string.home_newest_additions_subtitle), onSeeAll = { onExplore(null) }, top = 24.dp) {
                     val top = feed.popular.take(4)
                     if (top.isEmpty()) {
-                        PosterRow(top, feed.loading, { onAnimeClick(it, "home-popular") })
+                        PosterRow(top, feed.loading, { onAnimeClick(it, "home-popular") }, flat = true)
                     } else {
-                        PopularGrid(top, { onAnimeClick(it, "home-popular") }, origin = "home-popular")
+                        PopularCapsules(top, { onAnimeClick(it, "home-popular") }, origin = "home-popular")
                     }
                 }
             }
 
-            item(key = "genres") {
+            boxes.item(LAYER_POPULAR, key = "genres") {
                 Section(stringResource(R.string.browse_home_genres)) {
                     FlowRow(
-                        Modifier.padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        QuickGenres.forEach { g -> TagChip(g, onClick = { onExplore(g) }) }
+                        QuickGenres.forEach { g ->
+                            FuwaChip(label = g, selected = false, onClick = { onExplore(g) })
+                        }
                     }
                 }
             }
@@ -380,9 +372,6 @@ private fun HomeScreen(
     }
 }
 
-/** Breathing room above the hero card; the shared top bar above the list already clears the status bar. */
-private fun heroClearance(): Dp = 8.dp
-
 /** Tonal update banner: a primaryContainer card, whole card taps through to the release notes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -391,8 +380,8 @@ private fun UpdateBanner(info: UpdateRepository.UpdateInfo, onClick: () -> Unit,
         onClick = onClick,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.padding(horizontal = 20.dp).padding(top = 12.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 20.dp),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
@@ -413,14 +402,15 @@ private fun UpdateBanner(info: UpdateRepository.UpdateInfo, onClick: () -> Unit,
     }
 }
 
+
 /** Tonal "since last visit" summary card in the secondary container role. */
 @Composable
 private fun UpdatesSummary(updates: HomeUpdates) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.padding(horizontal = 20.dp).padding(top = 12.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 20.dp),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -435,6 +425,7 @@ private fun UpdatesSummary(updates: HomeUpdates) {
     }
 }
 
+
 /**
  * Resume card for a manga: whole 2:3 cover (never cropped) beside the title, one resume action that names
  * the chapter, and a thin page-progress bar. Shared by anime Home's Lanjutkan row and Manga Home.
@@ -444,54 +435,58 @@ private fun UpdatesSummary(updates: HomeUpdates) {
 internal fun MangaContinueCard(entry: MangaHistoryEntity, onClick: () -> Unit, onHide: (() -> Unit)? = null) {
     val progress = if (entry.pageCount > 0) ((entry.page + 1f) / entry.pageCount).coerceIn(0f, 1f) else 0f
     val press = remember { MutableInteractionSource() }
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        modifier = Modifier.width(280.dp).pressScale(press),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .width(280.dp)
+            .pressScale(press),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainerLow,
         interactionSource = press,
     ) {
-        Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(
-                Modifier.height(120.dp).aspectRatio(2f / 3f).clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                Modifier.height(104.dp).aspectRatio(2f / 3f).clip(MaterialTheme.shapes.medium)
+                    .background(colors.surfaceContainerHigh),
             ) {
-                NetImage(entry.coverUrl.orEmpty(), Modifier.fillMaxSize(), entry.mangaTitle, contentScale = ContentScale.Fit)
+                NetImage(entry.coverUrl.orEmpty(), Modifier.fillMaxSize(), entry.mangaTitle, contentScale = ContentScale.Crop)
             }
-            Column(Modifier.weight(1f).height(120.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f).height(104.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Row(verticalAlignment = Alignment.Top) {
                     Text(
                         entry.mangaTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        maxLines = 3,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(top = 4.dp),
+                        modifier = Modifier.weight(1f).padding(top = 2.dp),
                     )
                     if (onHide != null) {
-                        IconButton(onClick = onHide) {
-                            Icon(Icons.Rounded.Close, stringResource(R.string.ux_hide_continue), modifier = Modifier.size(18.dp))
+                        IconButton(onClick = onHide, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Rounded.Close, stringResource(R.string.ux_hide_continue), modifier = Modifier.size(16.dp))
                         }
                     }
                 }
                 Column {
                     Text(
                         stringResource(R.string.manga_detail_resume, entry.chapterLabel),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.padding(top = 6.dp, bottom = 4.dp).fillMaxWidth().height(3.dp),
-                        drawStopIndicator = {},
-                        gapSize = 0.dp,
+                    ProgressLine(
+                        progress,
+                        colors.onSurface.copy(alpha = 0.14f),
+                        Modifier.padding(top = 6.dp, bottom = 2.dp).fillMaxWidth().height(3.dp).clip(CircleShape),
                     )
                 }
             }
         }
     }
 }
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -546,25 +541,29 @@ private fun UpdateSheet(info: UpdateRepository.UpdateInfo, install: HomeViewMode
     }
 }
 
-/** One feed section: emphasized shared header, 24dp rhythm between sections, 12dp down to the row. */
+
+/** One feed section: emphasized shared header, 32dp rhythm between sections, 12dp down to the row; [top] and [gap] tighten it. */
 @Composable
 private fun Section(
     title: String,
     subtitle: String? = null,
     onSeeAll: (() -> Unit)? = null,
+    top: Dp = 32.dp,
+    gap: Dp = 12.dp,
     content: @Composable () -> Unit,
 ) {
-    Column(Modifier.padding(top = 24.dp)) {
-        SectionHeader(title, subtitle = subtitle, onSeeAll = onSeeAll)
-        Spacer(Modifier.height(12.dp))
+    Column(Modifier.padding(top = top)) {
+        SectionHeader(title, subtitle = subtitle, onSeeAll = onSeeAll, accent = false)
+        Spacer(Modifier.height(gap))
         content()
     }
 }
 
+
 @Composable
 fun Wordmark(onDark: Boolean = false) {
     val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, letterSpacing = (-0.03).em)
-    // Latin logo inside an RTL layout: pin the direction so Arabic never renders it as "ArabFuwa".
+    // Latin logo inside an RTL layout: pin the direction so Arabic never renders it as "nimaÆ".
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.wordmark_brand), style = style, color = MaterialTheme.colorScheme.primary)
@@ -574,216 +573,76 @@ fun Wordmark(onDark: Boolean = false) {
 }
 
 
-/** The API's images are small: decode one tiny and blur it, so the stretched backdrop never shows its pixels. */
+/** "Episode 12 · 2 jam lalu"; null when the feed says neither. */
+private fun releaseLabel(res: Resources, release: LatestRelease): String? =
+    listOf(release.episodeLabel.trim(), relativeTime(res, release.updatedAt))
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
+        .ifBlank { null }
+
+
+/** The hero shelf for anime: the episode to resume first, then this season's most watched. */
 @Composable
-private fun AmbientBackdrop(url: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    // A 36dp blur over a full hero card is the most expensive thing on this screen; 20dp looks the same at this size
-    // and low-RAM phones skip it entirely (the upscaled 64px decode already hides the pixels).
-    val lowRam = (context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
-    val blur = LocalBlurEnabled.current && !lowRam
-    AsyncImage(
-        // Own cache key, so this tiny bitmap never stands in for the sharp poster. Below Android 12 blur is a no-op; the upscale still softens it.
-        model = remember(url) { ImageRequest.Builder(context).data(url).size(64).memoryCacheKey("$url#ambient").crossfade(250).build() },
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(if (blur) Modifier.blur(20.dp, BlurredEdgeTreatment.Rectangle) else Modifier),
+private fun HomeHero(
+    pages: List<HeroPage>,
+    feed: HomeFeed,
+    favoriteIds: Set<String>,
+    onOpen: (Anime) -> Unit,
+    onContinue: (WatchHistoryEntity) -> Unit,
+    onToggleFavorite: (Anime) -> Unit,
+) {
+    val res = LocalContext.current.resources
+    // The resumed episode is not part of the ranking.
+    val ranked = pages.filterIsInstance<HeroPage.Spotlight>()
+    val releases = remember(feed.latest) { feed.latest.associateBy { it.anime.id } }
+    val today = remember(feed.today) { todayLineup(feed.today, scheduleClock()).associateBy { it.anime.id } }
+    val items = pages.map { page ->
+        when (page) {
+            is HeroPage.Continue -> ShelfItem(
+                key = "continue",
+                title = page.entry.animeTitle,
+                poster = page.entry.animePoster,
+                label = stringResource(R.string.browse_home_continue),
+                meta = remainingLabel(res, page.entry.positionMs, page.entry.durationMs) ?: page.entry.episodeTitle,
+                action = stringResource(R.string.watch_continue_ep, page.entry.episodeNumber),
+                note = page.entry.episodeTitle.takeIf { it.isNotBlank() && remainingLabel(res, page.entry.positionMs, page.entry.durationMs) != null },
+                progress = page.entry.progress,
+            )
+            is HeroPage.Spotlight -> {
+                val anime = page.anime
+                ShelfItem(
+                    key = anime.id,
+                    title = anime.title,
+                    poster = anime.poster,
+                    label = stringResource(R.string.browse_hero_rank, ranked.indexOf(page) + 1),
+                    meta = (listOf(anime.type.takeIf { it.isNotBlank() }?.let { typeLabel(res, it) }.orEmpty(), anime.displayYear) + anime.genres.take(2))
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · "),
+                    // The freshest thing known about the title: its new episode, else when it airs today, else its audience.
+                    note = releases[anime.id]?.let { releaseLabel(res, it) }
+                        ?: today[anime.id]?.takeIf { it.phase == AirPhase.NEXT || it.phase == AirPhase.LATER }?.let { stringResource(R.string.browse_release_at, it.time) }
+                        ?: anime.views.takeIf { it > 0 }?.let { stringResource(R.string.browse_views, compactNumber(res, it)) },
+                    action = stringResource(R.string.system_action_watch),
+                    sharedKey = sharedPosterKey(anime.id, "home-hero"),
+                    favorite = anime.id in favoriteIds,
+                )
+            }
+        }
+    }
+    ShelfHero(
+        items = items,
+        onOpen = { i ->
+            when (val page = pages[i]) {
+                is HeroPage.Continue -> onContinue(page.entry)
+                is HeroPage.Spotlight -> onOpen(page.anime)
+            }
+        },
+        autoAdvance = true,
+        underlap = LayerOverlap,
+        onToggleFavorite = { i -> (pages[i] as? HeroPage.Spotlight)?.let { onToggleFavorite(it.anime) } },
     )
 }
 
-/** Live TalkBack state: true while touch exploration is on. */
-@Composable
-private fun rememberTouchExplorationOn(): Boolean {
-    val am = LocalContext.current.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
-    var on by remember { mutableStateOf(am.isTouchExplorationEnabled) }
-    DisposableEffect(am) {
-        val l = android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener { on = it }
-        am.addTouchExplorationStateChangeListener(l)
-        onDispose { am.removeTouchExplorationStateChangeListener(l) }
-    }
-    return on
-}
-
-/** Featured carousel: large rounded tonal cards that peek past the edges, auto-advancing every 6s. */
-@Composable
-private fun HeroPager(items: List<HeroPage>, onOpen: (Anime) -> Unit, onContinue: (WatchHistoryEntity) -> Unit) {
-    val pager = rememberPagerState { items.size }
-    val talkBackOn = rememberTouchExplorationOn()
-    val reduceMotion = LocalReduceMotion.current
-    LaunchedEffect(pager, items.size, talkBackOn, reduceMotion) {
-        while (heroAutoAdvance(items.size, false, talkBackOn, reduceMotion)) {
-            delay(6_000)
-            if (heroAutoAdvance(items.size, pager.isScrollInProgress, talkBackOn, reduceMotion)) {
-                pager.animateScrollToPage((pager.currentPage + 1) % items.size)
-            }
-        }
-    }
-    Column(Modifier.padding(top = heroClearance())) {
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier.fillMaxWidth().height(heroCardHeightDp(LocalDensity.current.fontScale).dp),
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            pageSpacing = 12.dp,
-            beyondViewportPageCount = 1,
-        ) { page ->
-            HeroCard(items[page], page, onOpen, onContinue)
-        }
-        Row(
-            Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            repeat(items.size) { i ->
-                val selected = pager.currentPage == i
-                val w by animateDpAsState(
-                    if (selected) 20.dp else 6.dp,
-                    spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
-                    label = "dot",
-                )
-                Box(
-                    Modifier
-                        .height(6.dp)
-                        .width(w)
-                        .clip(CircleShape)
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                )
-            }
-        }
-    }
-}
-
-/**
- * One hero card: whole 2:3 poster on the left, text centred beside it, over a blurred poster (API 31+) or a flat
- * surface. Only the bottom edge is scrimmed, so there is no empty band above the content.
- */
-@Composable
-private fun HeroCard(page: HeroPage, index: Int, onOpen: (Anime) -> Unit, onContinue: (WatchHistoryEntity) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val container = colors.surfaceContainerLow
-    val press = remember { MutableInteractionSource() }
-    val poster = when (page) { is HeroPage.Continue -> page.entry.animePoster; is HeroPage.Spotlight -> page.anime.poster }
-    val open = { when (page) { is HeroPage.Continue -> onContinue(page.entry); is HeroPage.Spotlight -> onOpen(page.anime) } }
-    Surface(color = container, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().clickable(interactionSource = press, indication = null, onClick = open)) {
-            if (LocalBlurEnabled.current) {
-                AmbientBackdrop(poster, Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(container.copy(alpha = 0.55f)))
-            } else {
-                Box(Modifier.fillMaxSize().background(colors.surfaceContainerHigh))
-            }
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(0.6f to Color.Transparent, 1f to container.copy(alpha = 0.9f)),
-                ),
-            )
-            Row(Modifier.fillMaxSize().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                val shared = if (page is HeroPage.Spotlight) Modifier.sharedKey(sharedPosterKey(page.anime.id, "home-hero")) else Modifier
-                // The frame takes the picture's own shape, so the whole poster shows with no empty bands.
-                var ratio by remember(poster) { mutableFloatStateOf(2f / 3f) }
-                NetImage(
-                    poster,
-                    Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(heroPosterRatio(ratio))
-                        .pressScale(press)
-                        .then(shared)
-                        .shadow(16.dp, MaterialTheme.shapes.medium)
-                        .clip(MaterialTheme.shapes.medium),
-                    when (page) { is HeroPage.Continue -> page.entry.animeTitle; is HeroPage.Spotlight -> page.anime.title },
-                    ContentScale.Fit,
-                    onAspect = { ratio = it },
-                )
-                Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.Center) {
-                    when (page) {
-                        is HeroPage.Continue -> {
-                            Pill(stringResource(R.string.browse_home_continue), container = colors.primary, content = colors.onPrimary)
-                            HeroTitle(page.entry.animeTitle)
-                            LinearProgressIndicator(
-                                progress = { page.entry.progress },
-                                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp),
-                                color = colors.primary,
-                                trackColor = colors.onSurface.copy(alpha = 0.15f),
-                                drawStopIndicator = {},
-                                gapSize = 0.dp,
-                            )
-                            Button(
-                                onClick = open,
-                                modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                            ) {
-                                Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(R.string.watch_continue_ep, page.entry.episodeNumber),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        is HeroPage.Spotlight -> {
-                            val anime = page.anime
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Pill(stringResource(R.string.browse_hero_rank, index + 1), container = colors.primary, content = colors.onPrimary)
-                                val kind = listOf(anime.type.takeIf { it.isNotBlank() }?.let { typeLabel(LocalContext.current.resources, it) }.orEmpty(), anime.displayYear).filter { it.isNotBlank() }.joinToString(" · ")
-                                if (kind.isNotBlank()) Pill(kind, Modifier.weight(1f, fill = false))
-                            }
-                            HeroTitle(anime.title)
-                            if (anime.genres.isNotEmpty()) {
-                                Text(
-                                    anime.genres.take(3).joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 /** Poster frame ratio from the image's own; clamped so a banner or a strip cannot squeeze the text column. */
 internal fun heroPosterRatio(imageRatio: Float): Float = imageRatio.takeIf { it.isFinite() && it > 0f }?.coerceIn(0.55f, 0.9f) ?: (2f / 3f)
-
-@Composable
-private fun HeroTitle(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-    )
-}
-
-/** Two-column popular grid: real catalogue titles, equal cells, filled left-to-right. */
-@Composable
-private fun PopularGrid(items: List<Anime>, onClick: (Anime) -> Unit, origin: String) {
-    val res = LocalContext.current.resources
-    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        items.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-                row.forEach { anime ->
-                    val caption = anime.type.takeIf { it.isNotBlank() }?.let { typeLabel(res, it) }.orEmpty()
-                    PosterCard(
-                        anime = anime,
-                        onClick = { onClick(anime) },
-                        modifier = Modifier.weight(1f),
-                        caption = caption,
-                        sharedOrigin = origin,
-                    )
-                }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}

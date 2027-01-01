@@ -1,4 +1,8 @@
 package com.fuwanime.ui.manga
+import com.fuwanime.ui.home.ShelfItem
+import com.fuwanime.ui.home.ShelfHeroSkeleton
+import com.fuwanime.ui.home.ShelfHero
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 
 import com.fuwanime.ui.motion.OpenManga
 import android.text.format.DateUtils
@@ -121,6 +125,17 @@ fun LazyListScope.mangaHomeItems(
     onUpdatesAll: () -> Unit,
     onGenre: (String) -> Unit,
 ) {
+    // 3D hero shelf: the most read titles stand as cases at the top of Manga Home.
+    val heroItems = state.popular.items.take(5)
+    if (heroItems.isNotEmpty() || state.popular.loading) {
+        item(key = "mHero") {
+            if (heroItems.isEmpty()) {
+                ShelfHeroSkeleton()
+            } else {
+                MangaHero(heroItems, onMangaClick)
+            }
+        }
+    }
     if (state.catalogDown) {
         item(key = "mCatalogDown") {
             MangaSourceNotice(onRetry, Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
@@ -176,6 +191,30 @@ private fun LazyListScope.shelf(title: Int, key: String, shelf: MangaShelf, onRe
             }
         }
     }
+}
+
+
+/** The hero shelf for manga: the most read titles, each opening its detail page. */
+@Composable
+private fun MangaHero(items: List<Manga>, onMangaClick: OpenManga) {
+    val status = mangaStatusLabel()
+    ShelfHero(
+        items = items.mapIndexed { index, manga ->
+            ShelfItem(
+                key = manga.id,
+                title = manga.title,
+                poster = manga.coverUrl.orEmpty(),
+                label = stringResource(R.string.browse_hero_rank, index + 1),
+                meta = (listOfNotNull(manga.type, manga.year?.toString()) + manga.tags.take(2)).filter { it.isNotBlank() }.joinToString(" · "),
+                note = status(manga.status),
+                action = stringResource(R.string.system_action_read),
+                actionIcon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.MenuBook,
+                sharedKey = com.fuwanime.ui.motion.sharedPosterKey(manga.id, "manga-hero"),
+            )
+        },
+        onOpen = { i -> onMangaClick(items[i].id, "manga-hero") },
+        autoAdvance = true,
+    )
 }
 
 @Composable

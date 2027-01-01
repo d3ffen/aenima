@@ -1,4 +1,9 @@
 package com.fuwanime.ui.detail
+import com.fuwanime.ui.components.FuwaChip
+import com.fuwanime.ui.share.shareCardFor
+import com.fuwanime.ui.share.ShareTitleDialog
+import androidx.compose.material.icons.rounded.Share
+import com.fuwanime.ui.theme.LocalMurasaki
 
 import android.content.Intent
 import androidx.core.net.toUri
@@ -266,6 +271,7 @@ private fun DetailScreen(
     var collectionDialog by rememberSaveable { mutableStateOf(false) }
     var notificationDialog by rememberSaveable { mutableStateOf(false) }
     var addToListDialog by rememberSaveable { mutableStateOf(false) }
+    var shareTarget by remember { mutableStateOf<com.fuwanime.data.Anime?>(null) }
     val lists by vm.lists.collectAsStateWithLifecycle()
     val listMemberships by vm.listMemberships.collectAsStateWithLifecycle()
     val resume = remember(progress) { progress.values.maxByOrNull { it.updatedAt } }
@@ -491,16 +497,20 @@ private fun DetailScreen(
                             modifier = Modifier.navEnter(160),
                         ) {
                             items(shownGenres, key = { it }) { g ->
-                                com.fuwanime.ui.components.FuwaChip(label = g, selected = false, onClick = { onGenre(g) })
+                                FuwaChip(label = g, selected = false, onClick = { onGenre(g) })
                             }
                             if (extraCount > 0) {
                                 item(key = "genres-more") {
-                                    com.fuwanime.ui.components.FuwaChip(label = "+$extraCount", selected = false, onClick = { genresExpanded = true })
+                                    FuwaChip(label = "+$extraCount", selected = false, onClick = { genresExpanded = true })
                                 }
                             }
                         }
                     }
                 }
+            }
+        }
+        val aboutItems: LazyListScope.() -> Unit = {
+            if (anime != null) {
                 state.meta?.let { meta ->
                     item(key = "meta") {
                         val pinned by vm.pinned.collectAsStateWithLifecycle()
@@ -613,11 +623,10 @@ private fun DetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(state.ranges, key = { it.page }) { r ->
-                            FilterChip(
+                            FuwaChip(
+                                label = r.label.text(),
                                 selected = r.page == state.selectedPage,
                                 onClick = { vm.selectPage(r.page) },
-                                label = { Text(r.label.text(), maxLines = 1) },
-                                modifier = Modifier.heightIn(min = 48.dp),
                             )
                         }
                     }
@@ -671,8 +680,10 @@ private fun DetailScreen(
                     state = listState,
                     contentPadding = PaddingValues(bottom = 32.dp),
                     modifier = Modifier.width(DETAIL_INFO_PANE_WIDTH).fillMaxHeight().hazeSource(hazeState),
-                    content = infoItems,
-                )
+                ) {
+                    infoItems()
+                    aboutItems()
+                }
                 if (!infoFailed) {
                     LazyColumn(
                         state = episodeListState,
@@ -682,20 +693,67 @@ private fun DetailScreen(
                 }
             }
         } else {
+            var detailTab by rememberSaveable(entryKey) { mutableStateOf(0) }
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(bottom = 32.dp),
                 modifier = Modifier.fillMaxHeight().readableWidth().hazeSource(hazeState),
             ) {
                 infoItems()
-                if (!infoFailed) episodeItems()
+                if (!infoFailed) {
+                    item(key = "detailTabs") {
+                        androidx.compose.material3.PrimaryTabRow(
+                            selectedTabIndex = detailTab,
+                            containerColor = MaterialTheme.colorScheme.background,
+                            modifier = Modifier.padding(top = 12.dp),
+                        ) {
+                            androidx.compose.material3.Tab(
+                                selected = detailTab == 0,
+                                onClick = { detailTab = 0 },
+                                text = { Text(stringResource(R.string.watch_episodes_title), fontWeight = if (detailTab == 0) FontWeight.Bold else FontWeight.Medium) },
+                            )
+                            androidx.compose.material3.Tab(
+                                selected = detailTab == 1,
+                                onClick = { detailTab = 1 },
+                                text = { Text(stringResource(R.string.mine_group_about), fontWeight = if (detailTab == 1) FontWeight.Bold else FontWeight.Medium) },
+                            )
+                        }
+                    }
+                    if (detailTab == 0) episodeItems() else aboutItems()
+                }
             }
         }
 
-        val solid by remember {
-            derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 520 }
+        val solidThresholdPx = with(androidx.compose.ui.platform.LocalDensity.current) { 180.dp.roundToPx() }
+        val solid by remember(solidThresholdPx) {
+            derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > solidThresholdPx }
         }
-        DetailTopBar(solid, anime?.title.orEmpty(), onBack, hazeState)
+        DetailTopBar(
+            solid = solid,
+            title = anime?.title.orEmpty(),
+            onBack = onBack,
+            hazeState = hazeState,
+            onShare = anime?.let { a -> { shareTarget = a } },
+        )
+    }
+
+    shareTarget?.let { a ->
+        ShareTitleDialog(
+            content = shareCardFor(
+                title = a.title,
+                poster = a.poster.ifBlank { a.cover },
+                genres = a.genres,
+                id = a.id,
+                metaLine = listOf(a.type, a.displayYear, a.status.lowercase().replaceFirstChar { it.uppercase() })
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · "),
+                episodeLine = state.latestEpisode?.let { latest ->
+                    val label = if (latest % 1.0 == 0.0) latest.toLong().toString() else latest.toString()
+                    stringResource(R.string.share_latest_episode, label)
+                },
+            ),
+            onDismiss = { shareTarget = null },
+        )
     }
 
     if (collectionDialog) {
@@ -752,12 +810,14 @@ private fun Header(anime: Anime?, origin: String?, entryKey: String, linkBackdro
                 stringResource(R.string.watch_backdrop_cd, anime.title),
             )
         }
-        // The poster's colour washes over the lower backdrop, behind the poster and title.
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(0f to Color.Transparent, 0.6f to tint.copy(alpha = tint.alpha * washAlpha(MaterialTheme.colorScheme.background.luminance().toDouble())), 1f to Color.Transparent),
-            ),
-        )
+        // The poster's colour washes over the lower backdrop, behind the poster and title; the murasaki page stays pure.
+        if (!LocalMurasaki.current) {
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(0f to Color.Transparent, 0.6f to tint.copy(alpha = tint.alpha * washAlpha(MaterialTheme.colorScheme.background.luminance().toDouble())), 1f to Color.Transparent),
+                ),
+            )
+        }
         Row(
             Modifier.padding(top = 190.dp, start = 20.dp, end = 20.dp),
             verticalAlignment = Alignment.Bottom,
@@ -1251,7 +1311,14 @@ private fun EpisodeSkeleton() {
 }
 
 @Composable
-private fun DetailTopBar(solid: Boolean, title: String, onBack: () -> Unit, hazeState: HazeState) {
+private fun DetailTopBar(
+    solid: Boolean,
+    title: String,
+    onBack: () -> Unit,
+    hazeState: HazeState,
+    /** Null hides the action (payload not loaded yet, so there is nothing to share). */
+    onShare: (() -> Unit)?,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1274,8 +1341,19 @@ private fun DetailTopBar(solid: Boolean, title: String, onBack: () -> Unit, haze
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp, end = 16.dp),
+                modifier = Modifier.padding(start = 8.dp, end = 16.dp).weight(1f, fill = false),
             )
+        }
+        // Takes the rest of the row so the action sits at the trailing edge, mirroring the back button.
+        Spacer(Modifier.weight(1f))
+        if (onShare != null) {
+            IconButton(
+                onClick = onShare,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = if (solid) Color.Transparent else Color.Black.copy(alpha = 0.4f),
+                    contentColor = if (solid) MaterialTheme.colorScheme.onSurface else Color.White,
+                ),
+            ) { Icon(Icons.Rounded.Share, stringResource(R.string.share_title)) }
         }
     }
 }

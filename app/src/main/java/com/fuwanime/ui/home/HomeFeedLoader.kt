@@ -98,23 +98,23 @@ fun HomeFeed.reduce(
     fromCache && (!stale && hasData) -> null
     fromCache && (result.error != null || !result.hasData) -> null
     fromCache -> HomeFeed(
-        popular = result.popular.orEmpty(),
-        today = result.today,
-        thisSeason = result.season,
-        topRated = result.topRated,
-        classics = result.classics,
-        latest = result.latest.orEmpty(),
+        popular = result.popular.orEmpty().distinctBy { it.id },
+        today = result.today.distinctBy { it.id },
+        thisSeason = result.season.distinctBy { it.id },
+        topRated = result.topRated.distinctBy { it.id },
+        classics = result.classics.distinctBy { it.id },
+        latest = result.latest.orEmpty().distinctBy { it.anime.id },
         loading = false,
         syncing = true,
         stale = true,
     )
     result.error == null -> HomeFeed(
-        popular = result.popular ?: popular,
-        today = result.today,
-        thisSeason = result.season,
-        topRated = result.topRated,
-        classics = result.classics,
-        latest = result.latest ?: latest,
+        popular = (result.popular ?: popular).distinctBy { it.id },
+        today = result.today.distinctBy { it.id },
+        thisSeason = result.season.distinctBy { it.id },
+        topRated = result.topRated.distinctBy { it.id },
+        classics = result.classics.distinctBy { it.id },
+        latest = (result.latest ?: latest).distinctBy { it.anime.id },
         loading = false,
         stale = servedFromCache,
     )

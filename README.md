@@ -97,7 +97,7 @@ branding. It is a fork, not a redistribution of FuwaStream's Indonesian catalogu
 | Website / mirror | [d3ffen.github.io/aenima](https://d3ffen.github.io/aenima/) |
 | Dev preview (debug, orange **Æ DEV** icon, label *aenima dev*) | built locally with `./gradlew :app:assembleDebug` (installs beside the stable app) |
 
-Latest stable: **1.0.12-ar** (versionCode 13) — `com.aniarab.app`, Android 7.0+ (API 24+), universal APK
+Latest stable: **1.2** (versionCode 16) — `com.aniarab.app`, Android 7.0+ (API 24+), universal APK
 (arm64-v8a, armeabi-v7a, x86, x86_64). Everything — source, releases, downloads and the website — lives in this
 repository. The in-app updater checks `d3ffen/aenima` releases (`UPDATE_REPO`) and the remote source manifest is
 fetched from `raw.githubusercontent.com/d3ffen/aenima/main/sources.json`.

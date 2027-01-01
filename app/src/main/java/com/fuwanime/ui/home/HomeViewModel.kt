@@ -85,6 +85,8 @@ data class HomeUiState(
     val updates: HomeUpdates = HomeUpdates(),
     /** Latest episode feed narrowed to the user's collection; personalises the top of Beranda. */
     val collectionLatest: List<LatestRelease> = emptyList(),
+    /** Favourite anime ids, for the favourite button on the hero shelf. */
+    val favoriteIds: Set<String> = emptySet(),
 ) {
     /** Most-watched titles airing this season; all-time popular only if the schedule is unavailable. */
     val hero: List<Anime> get() = feed.thisSeason.ifEmpty { feed.popular }
@@ -105,7 +107,27 @@ class HomeViewModel(
     private val mangaLibrary: MangaLibrary,
     private val mangaRepository: MangaRepository,
     private val installer: AppInstaller? = null,
+    /** AniList airing schedule, for the "today" strip on Home. */
+    private val schedule: com.fuwanime.data.meta.AniListScheduleRepository? = null,
 ) : ViewModel() {
+
+    /** Toggles a title's favourite state from the Home hero shelf. */
+    fun toggleFavorite(anime: Anime) = viewModelScope.launch {
+        library.setFavorite(anime, anime.id !in state.value.favoriteIds)
+    }
+
+    /** Today's airing lineup for the Home strip; AniList schedule resolved to Anime3rb titles. */
+    private fun loadTodaySchedule() = viewModelScope.launch {
+        val repo = schedule ?: return@launch
+        val cal = java.util.Calendar.getInstance()
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        cal.set(java.util.Calendar.MINUTE, 0)
+        cal.set(java.util.Calendar.SECOND, 0)
+        cal.set(java.util.Calendar.MILLISECOND, 0)
+        val from = cal.timeInMillis / 1000
+        val items = repo.day(from, from + 86_400).getOrNull().orEmpty()
+        if (items.isNotEmpty()) todaySchedule.value = items
+    }
 
     /** Long-press/close action on the unified Lanjutkan shelf. */
     fun hideFromContinue(item: HomeContinue) = viewModelScope.launch {
@@ -116,6 +138,9 @@ class HomeViewModel(
     }
 
     private val feed = MutableStateFlow(HomeFeed())
+
+    /** Today's airing titles (AniList schedule resolved to Anime3rb), for the Today strip under the hero. */
+    private val todaySchedule = MutableStateFlow<List<Anime>>(emptyList())
 
     /** Non-null when a newer GitHub release exists (checked at most once every 6 hours). */
     private val _update = MutableStateFlow<UpdateRepository.UpdateInfo?>(null)
@@ -210,18 +235,19 @@ class HomeViewModel(
         lastHomeOpen,
     ) { a, m, releases, last -> LibrarySnapshot(a, m, releases, last) }
 
-    val state: StateFlow<HomeUiState> = combine(feed, continueItems, librarySnapshot) { f, cw, lib ->
+    val state: StateFlow<HomeUiState> = combine(feed, continueItems, librarySnapshot, todaySchedule) { f, cw, lib, todayItems ->
         val animeIds = lib.favoriteAnime.mapTo(HashSet()) { it.animeId }
         val mangaIds = lib.favoriteManga.mapTo(HashSet()) { it.mangaId }
         val last = lib.lastOpen
         HomeUiState(
-            feed = f,
+            feed = if (f.today.isEmpty() && todayItems.isNotEmpty()) f.copy(today = todayItems) else f,
             continueItems = cw,
             updates = HomeUpdates(
                 anime = if (last == null) 0 else f.latest.count { it.anime.id in animeIds && updatedAtMs(it.updatedAt) > last },
                 manga = if (last == null) 0 else lib.mangaReleases.count { it.mangaId in mangaIds && it.publishAt > last },
             ),
             collectionLatest = f.latest.filter { it.anime.id in animeIds },
+            favoriteIds = animeIds,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -238,6 +264,7 @@ class HomeViewModel(
 
     init {
         loadMangaReleases()
+        loadTodaySchedule()
         viewModelScope.launch {
             // Last saved feed first, so Beranda draws at once; the network load below replaces it.
             val cached = loader.fetch(cacheOnly = true)
@@ -262,6 +289,7 @@ class HomeViewModel(
     fun refresh() {
         load(refreshing = true)
         loadMangaReleases()
+        loadTodaySchedule()
     }
 
     private fun loadMangaReleases() = viewModelScope.launch {
